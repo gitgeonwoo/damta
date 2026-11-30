@@ -127,6 +127,7 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 .sw:active{transform:scale(1.06)}
 .sw i{display:block;height:56px;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.3)}
 .sw.on{color:var(--ink)}
+.sw .en{white-space:normal}
 .sw.on i{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 2px rgba(255,255,255,.92),0 6px 20px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.pop,#toast,.seg i,button.glass,label.glass{transition:none}}
 </style>
@@ -180,7 +181,7 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
     </div>
     <div class="row"><div class="lbl"><span class="bi l"><span class="ko">사진</span><span class="en">Photo</span></span></div><label class="chip glass" id="fileBtn"><span class="ko">내 사진 고르기</span><span class="en">Choose a photo</span><input type="file" id="file" accept="image/*" aria-label="내 사진 고르기 Choose a photo"></label></div>
     <div class="row"><div class="lbl"><span class="bi l"><span class="ko">기본 배경</span><span class="en">Presets</span></span></div>
-      <div class="sws"><button class="sw" data-bg="night"><i></i><span class="bi"><span class="ko">비 오는 골목</span><span class="en">Rainy alley</span></span></button><button class="sw" data-bg="sea"><i></i><span class="bi"><span class="ko">밤바다</span><span class="en">Night sea</span></span></button><button class="sw" data-bg="black"><i></i><span class="bi"><span class="ko">검정</span><span class="en">Black</span></span></button></div>
+      <div class="sws"><button class="sw" data-bg="night"><i></i><span class="bi"><span class="ko">비 오는 골목</span><span class="en">Rainy alley</span></span></button><button class="sw" data-bg="sea"><i></i><span class="bi"><span class="ko">해운대 밤바다</span><span class="en">Haeundae night sea</span></span></button><button class="sw" data-bg="black"><i></i><span class="bi"><span class="ko">검정</span><span class="en">Black</span></span></button></div>
     </div>
   </div></section>
 </div>
@@ -303,7 +304,7 @@ function swatch(k){const d=SCENES[k],w=300,h=180,q=.55,c=mk(w,h),g=c.getContext(
 
 /* ---------- ambient sound: waves or rain, with faint insects ---------- */
 let amb=null;
-function ambStart(kind){if(!AC||!NB)return;const t=AC.currentTime,out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(1,t+1.5);out.connect(MG);const A={kind,out,src:[],chirpAt:now+rnd(.8,2)};
+function ambStart(kind){if(!AC||!NB)return;const t=AC.currentTime,out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.7,t+1.5);out.connect(MG);const A={kind,out,src:[],chirpAt:now+rnd(.8,2)};
   const noise=(type,f,qv,gv)=>{const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=qv;const g=AC.createGain();g.gain.value=gv;s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*1.9);A.src.push(s);return{fl,g}};
   if(kind==='sea'){A.lo=noise('lowpass',500,.5,.03);A.hi=noise('highpass',2600,.4,.004)}
   else{const hs=noise('bandpass',2600,.35,.05);noise('lowpass',380,.5,.028);A.hs=hs}
