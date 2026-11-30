@@ -7,82 +7,113 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>담타</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE  one-screen toy app; quiet, a little cheeky
-   IDEA   a smoke break seen through your own phone camera
+   IDEA   a smoke break seen through your own phone camera, controls made of iOS liquid glass
    PICTURE the live cigarette, lighter and smoke drawn over the camera feed
-   COLOUR smoked-glass black panels, paper white, one ember orange
-   TYPE   IBM Plex Sans KR 700 for the mark, 400/500 for controls
+   COLOUR clear glass over the scene, paper white, one ember orange tint for what is chosen
+   TYPE   SF Pro / Apple SD Gothic Neo (Pretendard elsewhere); Korean first, thin small English under it
    LAYOUT full-bleed scene; mark top-left, settings top-right, background bottom-right */
-:root{color-scheme:dark;--ember:#ff6a2b;--glass:rgba(16,16,18,.66);--line:rgba(255,255,255,.13);--ink:#f4f2ee;--mute:rgba(244,242,238,.64);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{color-scheme:dark;--ember:#ff7a3d;--ink:#fff;--mute:rgba(255,255,255,.66);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;
+  --blur:blur(22px) saturate(1.9) brightness(1.06);
+  --rim:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.07);
+  --lift:0 10px 30px rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.2);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;background:#060606;color:var(--ink);overflow:hidden;overscroll-behavior:none;font:16px/1.45 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;background:#060606;color:var(--ink);overflow:hidden;overscroll-behavior:none;font:16px/1.4 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;overflow:hidden;background:#060606}
 .layer{position:absolute;inset:0;width:100%;height:100%;display:block}
 video.layer,img.layer{object-fit:cover}
 video.mirror{transform:scaleX(-1)}
 #cv{touch-action:none;cursor:pointer}
-.mark{position:absolute;top:calc(var(--st) + 22px);left:calc(var(--sl) + 18px);display:flex;align-items:center;gap:7px;font-weight:700;font-size:21px;letter-spacing:-.02em;color:rgba(255,255,255,.9);text-shadow:0 1px 10px rgba(0,0,0,.55);pointer-events:none}
-.mark i{width:7px;height:7px;border-radius:50%;background:#4a2418;transition:background .5s,box-shadow .5s}
-body.lit .mark i{background:var(--ember);box-shadow:0 0 10px var(--ember)}
-.btn{position:absolute;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(8,8,10,.38);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .15s}
-.btn:active{transform:scale(.9)}
-.btn:hover{background:rgba(8,8,10,.55)}
-.btn svg{width:22px;height:22px}
+button,label{font:inherit;color:inherit;touch-action:manipulation}
+
+/* liquid glass: frosted tint, light rim that is brightest top-left and bottom-right, soft top sheen */
+.glass{position:relative;isolation:isolate;border:0;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05)),rgba(22,22,26,.2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.12) 30%,rgba(255,255,255,0) 52%,rgba(255,255,255,.2) 78%,rgba(255,255,255,.62));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 80% at 28% -10%,rgba(255,255,255,.26),rgba(255,255,255,0) 58%);opacity:.85;transition:opacity .25s}
+button.glass,label.glass{cursor:pointer;transition:transform .45s var(--spring),background .25s,box-shadow .25s}
+button.glass:active,label.glass:active{transform:scale(1.07)}
+button.glass:active::after,label.glass:active::after{opacity:1;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.38),rgba(255,255,255,.04) 70%)}
+.glass.on{background:linear-gradient(180deg,rgba(255,140,80,.42),rgba(255,106,43,.18)),rgba(40,18,8,.18);box-shadow:var(--rim),inset 0 0 0 1px rgba(255,170,120,.35),0 8px 24px rgba(255,106,43,.22)}
+button:focus-visible,label:focus-within,input:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+
+/* bilingual text: Korean, then thin small English under it */
+.bi{display:inline-flex;flex-direction:column;align-items:center;line-height:1.18}
+.bi.l{align-items:flex-start}.bi.r{align-items:flex-end}
+.ko{font-weight:600}
+.en{font-size:max(10px,.72em);font-weight:300;letter-spacing:.005em;opacity:.78;margin-top:1px;white-space:nowrap}
+.lbl .en{font-size:10.5px}
+
+.mark{position:absolute;top:calc(var(--st) + 14px);left:calc(var(--sl) + 14px);display:flex;align-items:center;gap:9px;height:48px;padding:0 16px 0 14px;border-radius:24px;pointer-events:none}
+.mark .ko{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.mark .en{font-size:10.5px}
+.mark i{width:8px;height:8px;border-radius:50%;background:#5a2a1a;box-shadow:inset 0 1px 1px rgba(0,0,0,.4);transition:background .5s,box-shadow .5s}
+body.lit .mark i{background:var(--ember);box-shadow:0 0 10px var(--ember),0 0 3px #ffd0a8}
+.btn{position:absolute;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center}
+.btn svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 #bSet{top:calc(var(--st) + 14px);right:calc(var(--sr) + 14px)}
-#bBg{bottom:calc(var(--sb) + 26px);right:calc(var(--sr) + 14px)}
-button:focus-visible,label:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
-#hint{position:absolute;left:50%;bottom:calc(var(--sb) + 38px);transform:translateX(-50%);max-width:calc(100% - 140px);font-size:14px;color:rgba(255,255,255,.8);text-shadow:0 1px 8px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:opacity .4s}
-#end{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
-#endTxt{font-size:15px;color:rgba(255,255,255,.82);text-shadow:0 1px 8px rgba(0,0,0,.7);white-space:nowrap}
-#again{height:50px;padding:0 30px;border:0;border-radius:25px;background:var(--ember);color:#1a0b04;font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 8px 30px rgba(255,106,43,.35)}
-#again:active{transform:scale(.96)}
-#toast{position:absolute;top:calc(var(--st) + 74px);left:50%;transform:translate(-50%,-8px);max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#bBg{bottom:calc(var(--sb) + 22px);right:calc(var(--sr) + 14px)}
+#hint{position:absolute;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);max-width:calc(100% - 156px);min-height:48px;justify-content:center;padding:6px 18px;border-radius:24px;font-size:14px;pointer-events:none;transition:opacity .4s}
+#hint .ko,#hint .en{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hint .ko{font-weight:500}
+#end{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px}
+#endTxt{font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7);white-space:nowrap}
+#again{min-width:150px;height:60px;padding:0 30px;border-radius:30px;font-size:17px;justify-content:center;background:linear-gradient(180deg,rgba(255,150,92,.78),rgba(255,106,43,.55)),rgba(60,20,6,.15);box-shadow:var(--rim),inset 0 0 0 1px rgba(255,190,150,.4),0 12px 32px rgba(255,106,43,.35)}
+#again .ko{font-weight:700}
+#toast{position:absolute;top:calc(var(--st) + 74px);left:50%;transform:translate(-50%,-8px);max-width:calc(100% - 32px);padding:10px 18px;border-radius:22px;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .35s var(--spring)}
+#toast .en{white-space:normal}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #scrim{position:absolute;inset:0;display:none}
 #scrim.on{display:block}
-.pop{position:absolute;right:calc(var(--sr) + 12px);width:min(344px,calc(100% - 24px));max-height:calc(100% - var(--st) - var(--sb) - 96px);overflow:auto;padding:18px 16px 18px;border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s,transform .24s cubic-bezier(.2,.8,.2,1)}
-#pSet{top:calc(var(--st) + 68px);transform-origin:top right;transform:scale(.94) translateY(-8px)}
-#pBg{bottom:calc(var(--sb) + 74px);transform-origin:bottom right;transform:scale(.94) translateY(8px)}
+.pop{position:absolute;right:calc(var(--sr) + 12px);display:flex;width:min(350px,calc(100% - 24px));max-height:calc(100% - var(--st) - var(--sb) - 96px);border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05)),rgba(18,18,22,.42);-webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9);opacity:0;pointer-events:none;transition:opacity .2s,transform .4s var(--spring)}
+.pop .in{flex:1;min-height:0;overflow:auto;padding:20px 16px 18px;-webkit-overflow-scrolling:touch}
+#pSet{top:calc(var(--st) + 70px);transform-origin:top right;transform:scale(.9) translateY(-10px)}
+#pBg{bottom:calc(var(--sb) + 80px);transform-origin:bottom right;transform:scale(.9) translateY(10px)}
 .pop.on{opacity:1;pointer-events:auto;transform:none}
-.pop h2{margin:0 0 4px;font-size:17px;font-weight:700;letter-spacing:-.01em}
-.row{margin-top:16px}
-.lbl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;font-size:13px;color:var(--mute)}
-.lbl b{color:var(--ink);font-weight:500}
-input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ember) var(--p,50%),rgba(255,255,255,.18) var(--p,50%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
-input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.18)}
-input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--ember)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
-.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:13px;background:rgba(255,255,255,.08)}
-.seg button{height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
-.seg button.on{background:rgba(255,255,255,.94);color:#111}
+.pop h2{margin:0 0 2px 4px;font-size:20px}
+.pop h2 .ko{font-weight:700;letter-spacing:-.02em}
+.pop h2 .en{font-size:12px}
+.row{margin-top:18px}
+.lbl{display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 8px;font-size:13px;color:var(--mute)}
+.lbl .ko{font-weight:600}
+.lbl b{color:var(--ink);font-weight:400}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--ember) var(--p,50%),rgba(255,255,255,.2) var(--p,50%));box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:24px;margin-top:-9px;border-radius:12px;background:linear-gradient(180deg,#fff,#eceef1);box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:transform .3s var(--spring),background .2s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18);background:rgba(255,255,255,.62)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:rgba(255,255,255,.2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--ember)}
+input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:30px;background:rgba(0,0,0,.22);box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.08)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.14));box-shadow:var(--rim),0 4px 14px rgba(0,0,0,.25);transition:transform .5s var(--spring)}
+.seg.r i{transform:translateX(100%)}
+.seg button{position:relative;z-index:1;height:50px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;justify-content:center;transition:color .2s}
+.seg button.on{color:#fff}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.opt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 9px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s}
-.opt svg{width:58px;height:34px}
-.opt.on{border-color:var(--ember);background:rgba(255,106,43,.15)}
-.opt:disabled{opacity:.32;cursor:default}
-.note{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px 10px;border-radius:20px;font-size:13px}
+.opt svg{width:58px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.opt:disabled{opacity:.32;cursor:default;transform:none}
+.note{display:flex;margin:9px 4px 0;font-size:13px;color:var(--mute)}
+.note .ko{font-weight:400}
 .note:empty{display:none}
+.note.bi{flex-direction:column;align-items:flex-start}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;height:40px;padding:0 15px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
-.chip.on{border-color:var(--ember);background:rgba(255,106,43,.16)}
-#fileBtn{position:relative;overflow:hidden}
-#fileBtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:5px 16px;border-radius:25px;font-size:14px;white-space:nowrap;line-height:1.18}
 .chip.off{opacity:.45}
-button,label{touch-action:manipulation}
+#fileBtn{overflow:hidden}
+#fileBtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;z-index:2}
 .sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sw{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-align:center;cursor:pointer}
-.sw i{display:block;height:54px;border-radius:12px;border:2px solid rgba(255,255,255,.08)}
+.sw{display:flex;flex-direction:column;gap:7px;padding:0;border:0;background:none;font-size:13px;color:var(--mute);cursor:pointer;transition:transform .45s var(--spring)}
+.sw:active{transform:scale(1.06)}
+.sw i{display:block;height:56px;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.3)}
 .sw.on{color:var(--ink)}
-.sw.on i{border-color:var(--ember)}
-@media (prefers-reduced-motion:reduce){.pop,#toast{transition:none}}
+.sw.on i{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 2px var(--ember),0 6px 20px rgba(255,106,43,.3)}
+@media (prefers-reduced-motion:reduce){.pop,#toast,.seg i,button.glass,label.glass{transition:none}}
 </style>
 </head>
 <body>
@@ -92,52 +123,54 @@ button,label{touch-action:manipulation}
   <div id="scene" class="layer"></div>
   <canvas id="cv" class="layer" aria-label="세워 든 담배. 길게 눌러 피우기"></canvas>
 
-  <div class="mark">담타<i></i></div>
-  <button class="btn" id="bSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-  <button class="btn" id="bBg" aria-label="배경"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 16l4.5-4.5 3.5 3.5 3-3 6 6"/><circle cx="15.5" cy="9.5" r="1.6"/></svg></button>
-  <div id="hint"></div>
-  <div id="end" hidden><div id="endTxt"></div><button id="again">한 대 더</button></div>
-  <div id="toast" role="status"></div>
+  <div class="mark glass"><i></i><span class="bi l"><span class="ko">담타</span><span class="en">Smoke break</span></span></div>
+  <button class="btn glass" id="bSet" aria-label="설정 Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="btn glass" id="bBg" aria-label="배경 Background"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 16l4.5-4.5 3.5 3.5 3-3 6 6"/><circle cx="15.5" cy="9.5" r="1.6"/></svg></button>
+  <div id="hint" class="glass bi"></div>
+  <div id="end" hidden><div id="endTxt" class="bi"></div><button id="again" class="glass bi"><span class="ko">한 대 더</span><span class="en">One more</span></button></div>
+  <div id="toast" class="glass bi" role="status"></div>
   <div id="scrim"></div>
 
-  <section class="pop" id="pSet" aria-label="설정">
-    <h2>설정</h2>
-    <div class="row"><label class="lbl" for="smoke">무화량 <b id="smokeV"></b></label><input type="range" id="smoke" min="0" max="100"></div>
-    <div class="row"><label class="lbl" for="vol">소리 <b id="volV"></b></label><input type="range" id="vol" min="0" max="100"></div>
-    <div class="row"><div class="lbl">피우기</div><div class="seg"><button data-auto="0">수동</button><button data-auto="1">자동</button></div></div>
-    <div class="row"><div class="lbl">라이터</div>
+  <section class="pop glass" id="pSet" aria-label="설정 Settings"><div class="in">
+    <h2 class="bi l"><span class="ko">설정</span><span class="en">Settings</span></h2>
+    <div class="row"><label class="lbl" for="smoke"><span class="bi l"><span class="ko">무화량</span><span class="en">Smoke amount</span></span><b id="smokeV" class="bi r"></b></label><input type="range" id="smoke" min="0" max="100"></div>
+    <div class="row"><label class="lbl" for="vol"><span class="bi l"><span class="ko">소리</span><span class="en">Sound</span></span><b id="volV" class="bi r"></b></label><input type="range" id="vol" min="0" max="100"></div>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">피우기</span><span class="en">Smoking mode</span></span></div><div class="seg" id="seg"><i></i><button data-auto="0" class="bi"><span class="ko">수동</span><span class="en">Manual</span></button><button data-auto="1" class="bi"><span class="ko">자동</span><span class="en">Auto</span></button></div></div>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">라이터</span><span class="en">Lighter</span></span></div>
       <div class="opts">
-        <button class="opt" data-lt="match"><svg viewBox="0 0 64 36"><path d="M19 33L42 9" stroke="#e8cc98" stroke-width="3" stroke-linecap="round"/><ellipse cx="43.6" cy="7.4" rx="3.3" ry="4.6" transform="rotate(45 43.6 7.4)" fill="#c8432f"/></svg>성냥</button>
-        <button class="opt" data-lt="flip"><svg viewBox="0 0 64 36"><rect x="21" y="15" width="19" height="20" rx="2.5" fill="#c9ced3"/><rect x="24" y="6" width="13" height="10" rx="1" fill="#a3a9af"/><circle cx="27" cy="10" r="1" fill="#2b2d31"/><circle cx="30.5" cy="10" r="1" fill="#2b2d31"/><circle cx="34" cy="10" r="1" fill="#2b2d31"/><circle cx="24" cy="5.5" r="2.6" fill="#7d838a"/><rect x="41" y="3" width="7.5" height="12" rx="2" fill="#dfe3e7"/></svg>오일 라이터</button>
-        <button class="opt" data-lt="disp"><svg viewBox="0 0 64 36"><rect x="25" y="13" width="14" height="22" rx="4" fill="#d6402e"/><rect x="25" y="6" width="14" height="8" rx="1.5" fill="#a7adb3"/><circle cx="35.5" cy="5.5" r="3" fill="#6d7278"/></svg>일반 라이터</button>
+        <button class="opt glass" data-lt="match"><svg viewBox="0 0 64 36"><path d="M19 33L42 9" stroke="#e8cc98" stroke-width="3" stroke-linecap="round"/><ellipse cx="43.6" cy="7.4" rx="3.3" ry="4.6" transform="rotate(45 43.6 7.4)" fill="#c8432f"/></svg><span class="bi"><span class="ko">성냥</span><span class="en">Match</span></span></button>
+        <button class="opt glass" data-lt="flip"><svg viewBox="0 0 64 36"><rect x="21" y="15" width="19" height="20" rx="2.5" fill="#c9ced3"/><rect x="24" y="6" width="13" height="10" rx="1" fill="#a3a9af"/><circle cx="27" cy="10" r="1" fill="#2b2d31"/><circle cx="30.5" cy="10" r="1" fill="#2b2d31"/><circle cx="34" cy="10" r="1" fill="#2b2d31"/><circle cx="24" cy="5.5" r="2.6" fill="#7d838a"/><rect x="41" y="3" width="7.5" height="12" rx="2" fill="#dfe3e7"/></svg><span class="bi"><span class="ko">오일 라이터</span><span class="en">Oil lighter</span></span></button>
+        <button class="opt glass" data-lt="disp"><svg viewBox="0 0 64 36"><rect x="25" y="13" width="14" height="22" rx="4" fill="#d6402e"/><rect x="25" y="6" width="14" height="8" rx="1.5" fill="#a7adb3"/><circle cx="35.5" cy="5.5" r="3" fill="#6d7278"/></svg><span class="bi"><span class="ko">일반 라이터</span><span class="en">Gas lighter</span></span></button>
       </div>
-      <p class="note" id="ltNote" hidden>가열식은 라이터 없이 버튼으로 예열해요</p>
+      <p class="note" id="ltNote" hidden><span class="bi l"><span class="ko">가열식은 라이터 없이 버튼으로 예열해요</span><span class="en">Heated sticks warm up without a lighter</span></span></p>
     </div>
-    <div class="row"><div class="lbl">담배</div>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">담배</span><span class="en">Cigarette</span></span></div>
       <div class="opts">
-        <button class="opt" data-cig="regular"><svg viewBox="0 0 64 36"><rect x="5" y="14" width="17" height="8" rx="1" fill="#d79a52"/><rect x="22" y="14" width="35" height="8" fill="#f3f0ea"/><rect x="56" y="14" width="3" height="8" fill="#6b4423"/><rect x="20.6" y="14" width="1" height="8" fill="#e6c878"/></svg>레귤러</button>
-        <button class="opt" data-cig="slim"><svg viewBox="0 0 64 36"><rect x="3" y="15.5" width="17" height="5" rx=".8" fill="#f6f5f1"/><rect x="18.4" y="15.5" width="1.2" height="5" fill="#3cb6a0"/><rect x="20" y="15.5" width="40" height="5" fill="#f3f0ea"/><rect x="59" y="15.5" width="2" height="5" fill="#6b4423"/><circle cx="10.5" cy="18" r="1.7" fill="#3cb6a0"/></svg>슬림 캡슐</button>
-        <button class="opt" data-cig="heated"><svg viewBox="0 0 64 36"><rect x="4" y="15" width="17" height="6" rx="1" fill="#f4f2ec"/><rect x="18" y="11.5" width="42" height="13" rx="6.5" fill="#4f555e"/><rect x="21" y="13" width="36" height="2.2" rx="1.1" fill="#9aa1ab" opacity=".6"/><rect x="43" y="17" width="11" height="2.2" rx="1.1" fill="#9fe8ff"/></svg>가열식</button>
+        <button class="opt glass" data-cig="regular"><svg viewBox="0 0 64 36"><rect x="5" y="14" width="17" height="8" rx="1" fill="#d79a52"/><rect x="22" y="14" width="35" height="8" fill="#f3f0ea"/><rect x="56" y="14" width="3" height="8" fill="#6b4423"/><rect x="20.6" y="14" width="1" height="8" fill="#e6c878"/></svg><span class="bi"><span class="ko">레귤러</span><span class="en">Regular</span></span></button>
+        <button class="opt glass" data-cig="slim"><svg viewBox="0 0 64 36"><rect x="3" y="15.5" width="17" height="5" rx=".8" fill="#f6f5f1"/><rect x="18.4" y="15.5" width="1.2" height="5" fill="#3cb6a0"/><rect x="20" y="15.5" width="40" height="5" fill="#f3f0ea"/><rect x="59" y="15.5" width="2" height="5" fill="#6b4423"/><circle cx="10.5" cy="18" r="1.7" fill="#3cb6a0"/></svg><span class="bi"><span class="ko">슬림 캡슐</span><span class="en">Slim capsule</span></span></button>
+        <button class="opt glass" data-cig="heated"><svg viewBox="0 0 64 36"><rect x="4" y="15" width="17" height="6" rx="1" fill="#f4f2ec"/><rect x="18" y="11.5" width="42" height="13" rx="6.5" fill="#4f555e"/><rect x="21" y="13" width="36" height="2.2" rx="1.1" fill="#9aa1ab" opacity=".6"/><rect x="43" y="17" width="11" height="2.2" rx="1.1" fill="#9fe8ff"/></svg><span class="bi"><span class="ko">가열식</span><span class="en">Heated</span></span></button>
       </div>
     </div>
-  </section>
+  </div></section>
 
-  <section class="pop" id="pBg" aria-label="배경">
-    <h2>배경</h2>
-    <div class="row"><div class="lbl">카메라</div>
-      <div class="chips"><button class="chip" data-bg="cam05">후면 0.5×</button><button class="chip" data-bg="cam1">후면 1×</button><button class="chip" data-bg="camF">셀카</button><button class="chip" id="lens" hidden>렌즈 바꾸기</button></div>
-      <p class="note" id="camNote"></p>
+  <section class="pop glass" id="pBg" aria-label="배경 Background"><div class="in">
+    <h2 class="bi l"><span class="ko">배경</span><span class="en">Background</span></h2>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">카메라</span><span class="en">Camera</span></span></div>
+      <div class="chips"><button class="chip glass" data-bg="cam05"><span class="ko">후면 0.5×</span><span class="en">Rear 0.5×</span></button><button class="chip glass" data-bg="cam1"><span class="ko">후면 1×</span><span class="en">Rear 1×</span></button><button class="chip glass" data-bg="camF"><span class="ko">셀카</span><span class="en">Selfie</span></button><button class="chip glass" id="lens" hidden><span class="ko">렌즈 바꾸기</span><span class="en">Switch lens</span></button></div>
+      <p class="note bi l" id="camNote"></p>
     </div>
-    <div class="row"><div class="lbl">사진</div><label class="chip" id="fileBtn">내 사진 고르기<input type="file" id="file" accept="image/*" aria-label="내 사진 고르기"></label></div>
-    <div class="row"><div class="lbl">기본 배경</div>
-      <div class="sws"><button class="sw" data-bg="night"><i></i>밤 골목</button><button class="sw" data-bg="dusk"><i></i>노을 옥상</button><button class="sw" data-bg="black"><i></i>검정</button></div>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">사진</span><span class="en">Photo</span></span></div><label class="chip glass" id="fileBtn"><span class="ko">내 사진 고르기</span><span class="en">Choose a photo</span><input type="file" id="file" accept="image/*" aria-label="내 사진 고르기 Choose a photo"></label></div>
+    <div class="row"><div class="lbl"><span class="bi l"><span class="ko">기본 배경</span><span class="en">Presets</span></span></div>
+      <div class="sws"><button class="sw" data-bg="night"><i></i><span class="bi"><span class="ko">밤 골목</span><span class="en">Night alley</span></span></button><button class="sw" data-bg="dusk"><i></i><span class="bi"><span class="ko">노을 옥상</span><span class="en">Sunset rooftop</span></span></button><button class="sw" data-bg="black"><i></i><span class="bi"><span class="ko">검정</span><span class="en">Black</span></span></button></div>
     </div>
-  </section>
+  </div></section>
 </div>
 
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const EN={'길게 누르면 불 붙여요':'Press and hold to light it','길게 눌러 예열하기':'Press and hold to heat up','예열 중…':'Heating up…','자동으로 피우는 중':'Smoking on auto','필터의 초록 점을 누르면 캡슐이 톡':'Tap the green dot to pop the capsule','꾹 눌러 빨아들이고, 떼면 후-':'Hold to inhale, let go to exhale','콜록… 너무 깊게 빨았어요':'Cough… that was too deep','사진을 열 수 없어요':"Couldn't open that photo",'전면 카메라':'Front camera','다른 렌즈':'Other lens','초광각 0.5× 렌즈 사용 중':'Using the ultra-wide 0.5× lens','0.5× 줌 사용 중':'Using 0.5× zoom','0.5×를 켜지 못해 1×로 보여줘요':"Couldn't switch to 0.5×, showing 1×",'이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요':'No 0.5× lens found, showing 1×','이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요. 렌즈 바꾸기를 눌러보세요':'No 0.5× lens found, showing 1×. Try Switch lens','기본 1× 렌즈 사용 중':'Using the main 1× lens'};
+function setBi(el,ko,en){el.textContent='';const a=document.createElement('span');a.className='ko';a.textContent=ko;el.appendChild(a);if(en===undefined)en=EN[ko]||'';if(en){const b=document.createElement('span');b.className='en';b.textContent=en;el.appendChild(b)}}
 const cv=$('#cv'),ctx=cv.getContext('2d'),vid=$('#cam'),pho=$('#photo'),scn=$('#scene'),hintEl=$('#hint');
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const ease=t=>1-Math.pow(1-clamp(t,0,1),3),easeIn=t=>Math.pow(clamp(t,0,1),2);
@@ -248,7 +281,7 @@ function beginExhale(){st.mode='exhale';st.exT=0;st.exAcc=0;const a=st.exAmt;st.
 function cough(){snd.cough();vib([70,50,70,50,110]);st.shake=1;st.cough=true;endInhale();st.exAmt=Math.max(st.exAmt,1);st.holdT=.3;toast('콜록… 너무 깊게 빨았어요')}
 function burnStep(dt,inh){if(st.done)return;const c=CIG[cfg.cig],db=(inh?c.bi:c.bd)*dt;st.burn+=db;st.ash+=db;if(st.ash>st.ashMax)dropAsh();if(st.burn>=.965){st.burn=.965;st.done=true}}
 function finish(){st.mode='finished';st.finT=0;snd.inhOff();vib(30)}
-function showEnd(){const sec=Math.max(0,Math.round(now-(st.litAt||now))),m=Math.floor(sec/60),s=sec%60;$('#endTxt').textContent=`${st.puffs}모금 · ${m?m+'분 ':''}${s}초`;$('#end').hidden=false}
+function showEnd(){const sec=Math.max(0,Math.round(now-(st.litAt||now))),m=Math.floor(sec/60),s=sec%60;setBi($('#endTxt'),`${st.puffs}모금 · ${m?m+'분 ':''}${s}초`,`${st.puffs} puff${st.puffs===1?'':'s'} · ${m?m+'m ':''}${s}s`);$('#end').hidden=false}
 function becomeLit(){st.lit=true;st.lightP=1;st.litAt=now;vib(12);if(st.pressed)beginInhale(.7);else{st.inhaleT=.6;st.counted=true;endInhale()}}
 function startHeat(){st.mode='heating';st.heatT=0;snd.heat();vib(60)}
 
@@ -311,7 +344,7 @@ function update(dt){now+=dt;
   st.haze=Math.max(0,st.haze-dt*.07);st.shake=Math.max(0,st.shake-dt*1.6);if(st.popT<2)st.popT+=dt;
   updP(dt);
   const lit=st.lit&&!st.done;if(lit!==bodyLit){bodyLit=lit;document.body.classList.toggle('lit',lit)}
-  const h=hintText();if(h!==hintCur){hintCur=h;hintEl.style.opacity=h?1:0;if(h)hintEl.textContent=h}}
+  const h=hintText();if(h!==hintCur){hintCur=h;hintEl.style.opacity=h?1:0;if(h)setBi(hintEl,h)}}
 
 /* ---------- drawing: cylinders seen slightly from above (curved bands, elliptical end) ---------- */
 function shadow(bl,ox,oy,a){ctx.shadowColor=`rgba(0,0,0,${a||.38})`;ctx.shadowBlur=bl*S*DPR;ctx.shadowOffsetX=ox*S*DPR;ctx.shadowOffsetY=oy*S*DPR}
@@ -439,7 +472,7 @@ function drawBits(){for(const p of PS){if(p.k==='smoke')continue;const u=p.age/p
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   if(st.mode!=='gone'){ctx.save();ctx.globalAlpha=X.al;let k=st.shake*7*S;if(st.mode==='heating'&&st.heatT<.35)k=1.4*S;ctx.translate(X.x+(k?rnd(-k,k):0),X.y+(k?rnd(-k,k):0));ctx.rotate(X.a);ctx.scale(X.s,X.s);isHeat()?drawHeat():drawCig();ctx.restore()}
   drawSmoke(true);drawBits();if(LT)drawLighter();
-  if(st.popT<.8){const p=capPos();ctx.globalAlpha=1-st.popT/.8;ctx.fillStyle='#7fe6cf';ctx.font=`700 ${15*S|0}px "IBM Plex Sans KR",sans-serif`;ctx.textAlign='center';ctx.fillText('톡',p.x+22*S,p.y-6*S-st.popT*30*S);ctx.globalAlpha=1}
+  if(st.popT<.8){const p=capPos();ctx.globalAlpha=1-st.popT/.8;ctx.fillStyle='#7fe6cf';ctx.font=`700 ${15*S|0}px -apple-system,"Apple SD Gothic Neo",Pretendard,sans-serif`;ctx.textAlign='center';ctx.fillText('톡',p.x+22*S,p.y-6*S-st.popT*30*S);ctx.globalAlpha=1}
   drawSmoke(false);
   if(st.haze>.003){ctx.fillStyle=`rgba(228,230,234,${st.haze.toFixed(3)})`;ctx.fillRect(0,0,W,H)}}
 
@@ -447,12 +480,14 @@ function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
 let stream=null,backCams=[],lensIdx=-1,camTok=0,photoURL=null,lastToast='',camOff=false;
 const camNote=$('#camNote'),lensBtn=$('#lens');
 let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
-function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
+function toast(m,ms,en){const t=$('#toast');setBi(t,m,en);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
 function showLayer(k){vid.hidden=k!=='cam';pho.hidden=k!=='photo';const sc=SCN[k];scn.hidden=!sc;if(sc)scn.style.background=sc}
+function fitVideo(){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;const k=Math.max(W/vw,H/vh),w=Math.ceil(vw*k),h=Math.ceil(vh*k);vid.style.cssText=`inset:auto;left:${((W-w)/2)|0}px;top:${((H-h)/2)|0}px;width:${w}px;height:${h}px;object-fit:fill`}
+vid.addEventListener('loadedmetadata',fitVideo);vid.addEventListener('resize',fitVideo);vid.addEventListener('playing',fitVideo);
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 const gum=v=>navigator.mediaDevices.getUserMedia({video:v,audio:false});
 const isUW=d=>/ultra|초광각|울트라/i.test(d.label||'');
-function camFail(e){camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name;const m=inFrame&&(!navigator.mediaDevices||n==='NotAllowedError'||n==='SecurityError')?'claude.ai 화면 안에선 카메라가 막혀 있어요. 담타를 따로 올린 주소로 열어야 켜져요':(n==='NotAllowedError'||n==='SecurityError')?'카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요':n==='NotFoundError'?'카메라를 못 찾았어요':!navigator.mediaDevices?'이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)':'카메라를 열 수 없어요';camNote.textContent=m+' · 지금은 밤 골목 배경';if(m!==lastToast){lastToast=m;toast(m,3800)}}
+function camFail(e){camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name,blk=n==='NotAllowedError'||n==='SecurityError';const m=inFrame&&(!navigator.mediaDevices||blk)?['Claude 화면 안에선 카메라가 막혀 있어요. gitgeonwoo.github.io/damta 로 열어주세요','Camera is blocked inside Claude. Open gitgeonwoo.github.io/damta']:blk?['카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요','Camera permission is off. Allow it in your browser settings']:n==='NotFoundError'?['카메라를 못 찾았어요','No camera found']:!navigator.mediaDevices?['이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)','Camera unavailable in this browser (needs https)']:['카메라를 열 수 없어요','Could not open the camera'];setBi(camNote,m[0]+' · 지금은 밤 골목 배경',m[1]+' · Showing Night alley');if(m[0]!==lastToast){lastToast=m[0];toast(m[0],3800,m[1])}}
 async function startCam(mode,devId){const tok=++camTok;stopCam();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail(null);return}
   const base={width:{ideal:1920},height:{ideal:1080}};
@@ -465,13 +500,13 @@ async function startCam(mode,devId){const tok=++camTok;stopCam();
       const tr=s.getVideoTracks()[0],cur=tr.getSettings?tr.getSettings().deviceId:'';
       if(mode==='cam05'){const uw=backCams.find(isUW);
         if(uw){if(uw.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await gum({...base,deviceId:{exact:uw.deviceId}})}note='초광각 0.5× 렌즈 사용 중'}
-        else{const caps=tr.getCapabilities?tr.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){const z=Math.max(caps.zoom.min,.5);try{await tr.applyConstraints({advanced:[{zoom:z}]});note=`0.5× (줌 ${z.toFixed(1)}×) 사용 중`}catch(e){note='0.5×를 켜지 못해 1×로 보여줘요'}}else note='이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요'+(backCams.length>1?'. 렌즈 바꾸기를 눌러보세요':'')}}
+        else{const caps=tr.getCapabilities?tr.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){const z=Math.max(caps.zoom.min,.5);try{await tr.applyConstraints({advanced:[{zoom:z}]});note='0.5× 줌 사용 중'}catch(e){note='0.5×를 켜지 못해 1×로 보여줘요'}}else note='이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요'+(backCams.length>1?'. 렌즈 바꾸기를 눌러보세요':'')}}
       else{const plain=backCams.find(d=>/^(back camera|후면 카메라)$/i.test((d.label||'').trim()))||(isUW(tr)?backCams.find(d=>!isUW(d)&&!/tele|망원/i.test(d.label||'')):null);
         if(plain&&plain.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await gum({...base,deviceId:{exact:plain.deviceId}})}
         const t2=s.getVideoTracks()[0],caps=t2.getCapabilities?t2.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){try{await t2.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}note='기본 1× 렌즈 사용 중'}}
     if(tok!==camTok){s.getTracks().forEach(t=>t.stop());return}
     stream=s;vid.srcObject=s;vid.classList.toggle('mirror',mode==='camF');try{await vid.play()}catch(e){}
-    camOff=false;markUI();showLayer('cam');camNote.textContent=note;lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
+    camOff=false;markUI();showLayer('cam');fitVideo();setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
   catch(e){if(tok===camTok)camFail(e)}}
 function loadPhoto(){if(photoURL)return photoURL;try{photoURL=localStorage.getItem('damta.photo')}catch(e){}return photoURL}
 function applyBg(){const b=cfg.bg;markUI();if(b.startsWith('cam')){if(!vid.srcObject&&vid.hidden&&!pho.hidden)showLayer('night');startCam(b);return}
@@ -487,10 +522,10 @@ function closePops(){pSet.classList.remove('on');pBg.classList.remove('on');scri
 function openPop(p){const on=!p.classList.contains('on');closePops();if(on){p.classList.add('on');scrim.classList.add('on')}}
 $('#bSet').onclick=()=>{ainit();openPop(pSet)};$('#bBg').onclick=()=>{ainit();openPop(pBg)};
 scrim.addEventListener('pointerdown',e=>{e.preventDefault();closePops()});
-function markUI(){$$('[data-auto]').forEach(b=>b.classList.toggle('on',(b.dataset.auto==='1')===cfg.auto));$$('[data-lt]').forEach(b=>{b.classList.toggle('on',b.dataset.lt===cfg.lighter);b.disabled=isHeat()});$('#ltNote').hidden=!isHeat();$$('[data-cig]').forEach(b=>b.classList.toggle('on',b.dataset.cig===cfg.cig));const shown=camOff&&cfg.bg.startsWith('cam')?'night':cfg.bg;$$('[data-bg]').forEach(b=>{b.classList.toggle('on',b.dataset.bg===shown);if(b.classList.contains('chip'))b.classList.toggle('off',camOff)});$('#fileBtn').classList.toggle('on',cfg.bg==='photo')}
-function rng(id,lab){const el=$('#'+id),out=$('#'+id+'V'),upd=()=>{el.style.setProperty('--p',el.value+'%');out.textContent=lab(+el.value)};el.value=cfg[id];upd();el.addEventListener('input',()=>{cfg[id]=+el.value;upd();if(id==='vol')setVol();save()})}
-rng('smoke',v=>v<20?'적게':v<45?'보통':v<75?'많이':'자욱하게');
-rng('vol',v=>v===0?'음소거':v+'%');
+function markUI(){$('#seg').classList.toggle('r',!!cfg.auto);$$('[data-auto]').forEach(b=>b.classList.toggle('on',(b.dataset.auto==='1')===cfg.auto));$$('[data-lt]').forEach(b=>{b.classList.toggle('on',b.dataset.lt===cfg.lighter);b.disabled=isHeat()});$('#ltNote').hidden=!isHeat();$$('[data-cig]').forEach(b=>b.classList.toggle('on',b.dataset.cig===cfg.cig));const shown=camOff&&cfg.bg.startsWith('cam')?'night':cfg.bg;$$('[data-bg]').forEach(b=>{b.classList.toggle('on',b.dataset.bg===shown);if(b.classList.contains('chip'))b.classList.toggle('off',camOff)});$('#fileBtn').classList.toggle('on',cfg.bg==='photo')}
+function rng(id,lab){const el=$('#'+id),out=$('#'+id+'V'),upd=()=>{el.style.setProperty('--p',el.value+'%');{const v=lab(+el.value);setBi(out,v[0],v[1])}};el.value=cfg[id];upd();el.addEventListener('input',()=>{cfg[id]=+el.value;upd();if(id==='vol')setVol();save()})}
+rng('smoke',v=>v<20?['적게','Light']:v<45?['보통','Normal']:v<75?['많이','Heavy']:['자욱하게','Dense']);
+rng('vol',v=>v===0?['음소거','Muted']:[v+'%','']);
 $('#vol').addEventListener('change',()=>{ainit();snd.click(1.6)});
 $$('[data-auto]').forEach(b=>b.onclick=()=>{cfg.auto=b.dataset.auto==='1';save();markUI();autoNext=now+1;if(!cfg.auto&&autoDown){autoDown=false;onRelease()}});
 $$('[data-lt]').forEach(b=>b.onclick=()=>{cfg.lighter=b.dataset.lt;save();markUI()});
@@ -506,7 +541,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();return}if(e.code!=='Space'||e.repeat||/INPUT|BUTTON|LABEL/.test(e.target.tagName)||pSet.classList.contains('on')||pBg.classList.contains('on'))return;e.preventDefault();ainit();userDown=true;onPress()});
 addEventListener('keyup',e=>{if(e.code!=='Space'||!userDown||pid!==null)return;userDown=false;onRelease()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(userDown){userDown=false;pid=null;onRelease()}}else if(cfg.bg.startsWith('cam')&&(!stream||stream.getVideoTracks().every(t=>t.readyState==='ended')))applyBg()});
-addEventListener('resize',resize);
+addEventListener('resize',()=>{resize();fitVideo()});
 
 /* ---------- boot ---------- */
 resize();reset();markUI();showLayer('night');applyBg();
