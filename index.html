@@ -12,7 +12,7 @@
 /* VOICE  one-screen toy app; quiet, a little cheeky
    IDEA   a smoke break seen through your own phone camera, controls made of iOS liquid glass
    PICTURE the live cigarette, lighter and smoke drawn over the camera feed
-   COLOUR clear glass over the scene, paper white, one ember orange tint for what is chosen
+   COLOUR white and black liquid glass only; the fire is the only colour on screen
    TYPE   SF Pro / Apple SD Gothic Neo (Pretendard elsewhere); Korean first, thin small English under it
    LAYOUT full-bleed scene; mark top-left, settings top-right, background bottom-right */
 :root{color-scheme:dark;--ember:#ff7a3d;--ink:#fff;--mute:rgba(255,255,255,.66);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;
@@ -33,14 +33,17 @@ img.layer{object-fit:cover}
 button,label{font:inherit;color:inherit;touch-action:manipulation}
 
 /* liquid glass: frosted tint, light rim that is brightest top-left and bottom-right, soft top sheen */
-.glass{position:relative;isolation:isolate;border:0;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05)),rgba(22,22,26,.2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.glass{position:relative;isolation:isolate;border:0;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04)),rgba(10,10,12,.26);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),var(--lift);text-shadow:0 1px 2px rgba(0,0,0,.3)}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.12) 30%,rgba(255,255,255,0) 52%,rgba(255,255,255,.2) 78%,rgba(255,255,255,.62));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 80% at 28% -10%,rgba(255,255,255,.26),rgba(255,255,255,0) 58%);opacity:.85;transition:opacity .25s}
 button.glass,label.glass{cursor:pointer;transition:transform .45s var(--spring),background .25s,box-shadow .25s}
 button.glass:active,label.glass:active{transform:scale(1.07)}
 button.glass:active::after,label.glass:active::after{opacity:1;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.38),rgba(255,255,255,.04) 70%)}
-.glass.on{background:linear-gradient(180deg,rgba(255,140,80,.42),rgba(255,106,43,.18)),rgba(40,18,8,.18);box-shadow:var(--rim),inset 0 0 0 1px rgba(255,170,120,.35),0 8px 24px rgba(255,106,43,.22)}
-button:focus-visible,label:focus-within,input:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+.glass.on:not(.pop){background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(236,236,240,.66));color:#0b0b0d;text-shadow:none;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.28)}
+.glass.on:not(.pop) .en{opacity:.6}
+.glass.solid{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(240,240,244,.74));color:#0b0b0d;text-shadow:none;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.06),0 12px 30px rgba(0,0,0,.3)}
+.glass.solid .en{opacity:.6}
+button:focus-visible,label:focus-within,input:focus-visible{outline:2px solid rgba(255,255,255,.92);outline-offset:3px}
 
 /* bilingual text: Korean, then thin small English under it */
 .bi{display:inline-flex;flex-direction:column;align-items:center;line-height:1.18}
@@ -52,26 +55,37 @@ button:focus-visible,label:focus-within,input:focus-visible{outline:2px solid va
 .mark{position:absolute;top:calc(var(--st) + 14px);left:calc(var(--sl) + 14px);display:flex;align-items:center;gap:9px;height:48px;padding:0 16px 0 14px;border-radius:24px;pointer-events:none}
 .mark .ko{font-size:18px;font-weight:700;letter-spacing:-.02em}
 .mark .en{font-size:10.5px}
-.mark i{width:8px;height:8px;border-radius:50%;background:#5a2a1a;box-shadow:inset 0 1px 1px rgba(0,0,0,.4);transition:background .5s,box-shadow .5s}
-body.lit .mark i{background:var(--ember);box-shadow:0 0 10px var(--ember),0 0 3px #ffd0a8}
+.mark i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 1px 1px rgba(0,0,0,.4);transition:background .5s,box-shadow .5s}
+body.lit .mark i{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px #fff}
 .btn{position:absolute;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center}
 .btn svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 #bSet{top:calc(var(--st) + 14px);right:calc(var(--sr) + 14px)}
 #bBg{bottom:calc(var(--sb) + 22px);right:calc(var(--sr) + 14px)}
+#bShot{bottom:calc(var(--sb) + 22px);left:calc(var(--sl) + 14px)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flash .5s ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+#shotWrap{position:absolute;inset:0;display:grid;place-items:center;padding:calc(var(--st) + 16px) 18px calc(var(--sb) + 16px);background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#shot{width:min(360px,100%);padding:14px;border-radius:34px;display:flex;flex-direction:column;align-items:center;gap:12px;animation:popin .45s var(--spring)}
+@keyframes popin{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+#shotImg{display:block;max-width:100%;max-height:calc(100vh - var(--st) - var(--sb) - 210px);max-height:calc(100dvh - var(--st) - var(--sb) - 210px);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#shot p{margin:0;font-size:13px;color:var(--mute)}
+.shotBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.shotBtns button{height:56px;border-radius:28px;font-size:15px;justify-content:center}
 #hint{position:absolute;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);max-width:calc(100% - 156px);min-height:48px;justify-content:center;padding:6px 18px;border-radius:24px;font-size:14px;pointer-events:none;transition:opacity .4s}
 #hint .ko,#hint .en{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hint .ko{font-weight:500}
 #end{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px}
 #endTxt{font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7);white-space:nowrap}
-#again{min-width:150px;height:60px;padding:0 30px;border-radius:30px;font-size:17px;justify-content:center;background:linear-gradient(180deg,rgba(255,150,92,.78),rgba(255,106,43,.55)),rgba(60,20,6,.15);box-shadow:var(--rim),inset 0 0 0 1px rgba(255,190,150,.4),0 12px 32px rgba(255,106,43,.35)}
+#again{min-width:150px;height:60px;padding:0 30px;border-radius:30px;font-size:17px;justify-content:center}
 #again .ko{font-weight:700}
 #toast{position:absolute;top:calc(var(--st) + 74px);left:50%;transform:translate(-50%,-8px);max-width:calc(100% - 32px);padding:10px 18px;border-radius:22px;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .35s var(--spring)}
 #toast .en{white-space:normal}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #scrim{position:absolute;inset:0;display:none}
 #scrim.on{display:block}
-.pop{position:absolute;right:calc(var(--sr) + 12px);display:flex;width:min(350px,calc(100% - 24px));max-height:calc(100% - var(--st) - var(--sb) - 96px);border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05)),rgba(18,18,22,.42);-webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9);opacity:0;pointer-events:none;transition:opacity .2s,transform .4s var(--spring)}
-.pop .in{flex:1;min-height:0;overflow:auto;padding:20px 16px 18px;-webkit-overflow-scrolling:touch}
+.pop{position:absolute;right:calc(var(--sr) + 12px);display:block;overflow:hidden;width:min(350px,calc(100% - 24px));border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05)),rgba(8,8,10,.46);-webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9);opacity:0;pointer-events:none;transition:opacity .2s,transform .4s var(--spring)}
+.pop .in{max-height:calc(100vh - var(--st) - var(--sb) - 100px);max-height:calc(100dvh - var(--st) - var(--sb) - 100px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:20px 16px 22px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #pSet{top:calc(var(--st) + 70px);transform-origin:top right;transform:scale(.9) translateY(-10px)}
 #pBg{bottom:calc(var(--sb) + 80px);transform-origin:bottom right;transform:scale(.9) translateY(10px)}
 .pop.on{opacity:1;pointer-events:auto;transform:none}
@@ -83,17 +97,18 @@ body.lit .mark i{background:var(--ember);box-shadow:0 0 10px var(--ember),0 0 3p
 .lbl .ko{font-weight:600}
 .lbl b{color:var(--ink);font-weight:400}
 input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;margin:0;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--ember) var(--p,50%),rgba(255,255,255,.2) var(--p,50%));box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.92) var(--p,50%),rgba(255,255,255,.18) var(--p,50%));box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:24px;margin-top:-9px;border-radius:12px;background:linear-gradient(180deg,#fff,#eceef1);box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:transform .3s var(--spring),background .2s}
 input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18);background:rgba(255,255,255,.62)}
 input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:rgba(255,255,255,.2)}
-input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--ember)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:rgba(255,255,255,.92)}
 input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:30px;background:rgba(0,0,0,.22);box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.08)}
-.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.14));box-shadow:var(--rim),0 4px 14px rgba(0,0,0,.25);transition:transform .5s var(--spring)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(236,236,240,.68));box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.25);transition:transform .5s var(--spring)}
 .seg.r i{transform:translateX(100%)}
 .seg button{position:relative;z-index:1;height:50px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer;justify-content:center;transition:color .2s}
-.seg button.on{color:#fff}
+.seg button.on{color:#0b0b0d;text-shadow:none}
+.seg button.on .en{opacity:.6}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px 10px;border-radius:20px;font-size:13px}
 .opt svg{width:58px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -112,7 +127,7 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 .sw:active{transform:scale(1.06)}
 .sw i{display:block;height:56px;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.3)}
 .sw.on{color:var(--ink)}
-.sw.on i{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 2px var(--ember),0 6px 20px rgba(255,106,43,.3)}
+.sw.on i{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 2px rgba(255,255,255,.92),0 6px 20px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){.pop,#toast,.seg i,button.glass,label.glass{transition:none}}
 </style>
 </head>
@@ -121,16 +136,19 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="camcv" class="layer" hidden></canvas>
   <img id="photo" class="layer" alt="" hidden>
-  <div id="scene" class="layer"></div>
+  <canvas id="scene" class="layer"></canvas>
   <canvas id="cv" class="layer" aria-label="세워 든 담배. 길게 눌러 피우기"></canvas>
 
   <div class="mark glass"><i></i><span class="bi l"><span class="ko">담타</span><span class="en">Smoke break</span></span></div>
   <button class="btn glass" id="bSet" aria-label="설정 Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button class="btn glass" id="bBg" aria-label="배경 Background"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 16l4.5-4.5 3.5 3.5 3-3 6 6"/><circle cx="15.5" cy="9.5" r="1.6"/></svg></button>
+  <button class="btn glass" id="bShot" aria-label="화면 캡처 Capture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8.6A2.6 2.6 0 0 1 6.6 6h1.5l1.5-2h4.8l1.5 2h1.5A2.6 2.6 0 0 1 20 8.6v7.8a2.6 2.6 0 0 1-2.6 2.6H6.6A2.6 2.6 0 0 1 4 16.4z"/><circle cx="12" cy="12.4" r="3.6"/></svg></button>
   <div id="hint" class="glass bi"></div>
-  <div id="end" hidden><div id="endTxt" class="bi"></div><button id="again" class="glass bi"><span class="ko">한 대 더</span><span class="en">One more</span></button></div>
+  <div id="end" hidden><div id="endTxt" class="bi"></div><button id="again" class="glass solid bi"><span class="ko">한 대 더</span><span class="en">One more</span></button></div>
   <div id="toast" class="glass bi" role="status"></div>
   <div id="scrim"></div>
+  <div id="flash"></div>
+  <div id="shotWrap" hidden><div id="shot" class="glass"><img id="shotImg" alt="캡처한 화면 Captured screen"><p class="bi"><span class="ko">이미지를 길게 눌러도 저장돼요</span><span class="en">You can also press and hold the image to save it</span></p><div class="shotBtns"><button id="shotClose" class="glass bi"><span class="ko">닫기</span><span class="en">Close</span></button><button id="shotSave" class="glass solid bi"><span class="ko">저장</span><span class="en">Save</span></button></div></div></div>
 
   <section class="pop glass" id="pSet" aria-label="설정 Settings"><div class="in">
     <h2 class="bi l"><span class="ko">설정</span><span class="en">Settings</span></h2>
@@ -230,6 +248,18 @@ const SCN={
   black:'#060606'
 };
 $$('.sw').forEach(b=>b.querySelector('i').style.background=SCN[b.dataset.bg]);
+const SCD={night:{sky:[[0,'#060a17'],[.55,'#121a31'],[1,'#1d1f2c']],glows:[[.8,.18,.42,.26,'rgba(255,190,120,.28)']],bok:[[12,24,'rgba(255,184,110,.45)',6],[26,14,'rgba(140,190,255,.3)',4],[70,30,'rgba(255,120,90,.35)',5],[88,42,'rgba(255,214,140,.4)',7],[44,36,'rgba(255,200,130,.25)',3]],city:[7,'#05060a','#ffcd7d',.16,.18,.36,.55],cityTop:false},
+  dusk:{sky:[[0,'#221d45'],[.28,'#5b3466'],[.52,'#c65a6d'],[.7,'#f2955a'],[.82,'#f7b66f'],[1,'#f7b66f']],glows:[[.5,.72,.6,.28,'rgba(255,176,96,.6)']],bok:[],city:[19,'#21131b','#ffb36b',.05,.14,.26,.46],cityTop:true},
+  black:{sky:[[0,'#060606'],[1,'#060606']],glows:[],bok:[],city:null}};
+const CITY={};let curScene=null;
+const clear0=c=>c.replace(/,\s*[\d.]+\)$/,',0)');
+function cityRects(seed,wa,h0,h1){const r=seeded(seed),B=[],Wn=[];let x=0;while(x<800){const w=36+r()*84,h=600*(h0+r()*h1),y=600-h;B.push([x,y,w+1,h]);if(r()<.3)B.push([x+w*.3,y-14,w*.2,15]);if(wa>0)for(let yy=y+12;yy<588;yy+=17)for(let xx=x+7;xx<x+w-9;xx+=12)if(r()<wa)Wn.push([xx,yy,5,8]);x+=w}return{B,Wn}}
+function paintScene(k){const d=SCD[k];if(!d)return;const q=Math.min(DPR,1.5),w=Math.round(W*q),h=Math.round(H*q);if(scn.width!==w||scn.height!==h){scn.width=w;scn.height=h}const g=scn.getContext('2d');g.setTransform(1,0,0,1,0,0);
+  let gr=g.createLinearGradient(0,0,0,h);d.sky.forEach(([o,c])=>gr.addColorStop(o,c));g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const city=()=>{if(!d.city)return;const[seed,base,win,wa,h0,h1,hr]=d.city,R=CITY[k]||(CITY[k]=cityRects(seed,wa,h0,h1)),th=h*hr,sc2=th/600,tw=800*sc2;let x0=w/2-tw/2;while(x0>0)x0-=tw;for(let x=x0;x<w;x+=tw){g.fillStyle=base;R.B.forEach(b=>g.fillRect(x+b[0]*sc2,h-th+b[1]*sc2,b[2]*sc2,b[3]*sc2));g.fillStyle=win;R.Wn.forEach(b=>g.fillRect(x+b[0]*sc2,h-th+b[1]*sc2,b[2]*sc2,b[3]*sc2))}};
+  const glows=()=>d.glows.forEach(([cx,cy,rx,ry,c])=>{const R=rx*w;g.save();g.translate(cx*w,cy*h);g.scale(1,ry*h/R);const rg=g.createRadialGradient(0,0,0,0,0,R);rg.addColorStop(0,c);rg.addColorStop(.7,clear0(c));g.fillStyle=rg;g.fillRect(-R,-R,R*2,R*2);g.restore()});
+  if(d.cityTop){glows();city()}else{city();glows()}
+  d.bok.forEach(([x,y,c,r])=>{const cx=x/100*w,cy=y/100*h,R=(r+10)*q,rg=g.createRadialGradient(cx,cy,0,cx,cy,R);rg.addColorStop(0,c);rg.addColorStop(r/(r+10),c);rg.addColorStop(1,clear0(c));g.fillStyle=rg;g.beginPath();g.arc(cx,cy,R,0,7);g.fill()})}
 
 /* ---------- geometry (vertical: filter at bottom, tip up; sizes in real mm × u) ---------- */
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(2,Math.round(w));c.height=Math.max(2,Math.round(h));return c};
@@ -242,8 +272,8 @@ function buildFilter(){const {F,d,ey}=G,c=mk(d*DPR,(F+ey*2+2)*DPR),g=c.getContex
   if(cfg.cig==='regular'){g.fillStyle='#d4954e';g.fillRect(0,0,w,h);for(let i=0;i<w*h/7;i++){g.fillStyle=r()<.55?`rgba(125,62,18,${.18+r()*.42})`:`rgba(255,226,170,${.16+r()*.36})`;const s=(.5+r()*1.4)*DPR;g.fillRect(r()*w,r()*h,s,s*(.5+r()*.9))}}
   else{g.fillStyle='#f7f6f2';g.fillRect(0,0,w,h);for(let i=0;i<w*h/12;i++){g.fillStyle=`rgba(0,0,0,${.02+r()*.03})`;g.fillRect(r()*w,r()*h,DPR,DPR)}}
   filterTex=c}
-function geom(){const c=CIG[cfg.cig],L=Math.min(H*c.hk,W*.95,560),u=L/c.mm,d=c.dm*u;G={L,u,d,F:c.fm*u,T:L-c.fm*u,cx:W/2,cy:H*.6,ang:0,ey:d/2*.3};if(!isHeat())buildFilter()}
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;{const k=Math.min(DPR,1.5);camcv.width=Math.round(W*k);camcv.height=Math.round(H*k)}cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);sc.width=Math.max(1,Math.round(W*SM));sc.height=Math.max(1,Math.round(H*SM));S=clamp(Math.min(W,H*.62)/390,.8,1.4);geom()}
+function geom(){const c=CIG[cfg.cig],tb=$('#bSet').getBoundingClientRect(),bb=$('#bBg').getBoundingClientRect(),top=(tb.bottom||62)+(isHeat()?24:88),bot=(bb.top||H-70)-18,L=Math.max(80,Math.min(H*c.hk,W*.95,560,bot-top)),u=L/c.mm,d=c.dm*u,cy=clamp(H*.6,top+L/2,Math.max(top+L/2,bot-L/2));G={L,u,d,F:c.fm*u,T:L-c.fm*u,cx:W/2,cy,ang:0,ey:d/2*.3};if(!isHeat())buildFilter()}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;{const k=Math.min(DPR,1.5);camcv.width=Math.round(W*k);camcv.height=Math.round(H*k)}cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);sc.width=Math.max(1,Math.round(W*SM));sc.height=Math.max(1,Math.round(H*SM));S=clamp(Math.min(W,H*.62)/390,.8,1.4);geom();if(curScene&&!scn.hidden)paintScene(curScene)}
 const tipY=()=>G.L/2-G.F-G.T*(1-st.burn);
 const emH=()=>Math.max(1.8*G.u,G.d*.26);
 const topY=()=>tipY()-emH()-st.ash*G.T;
@@ -483,7 +513,7 @@ let stream=null,backCams=[],lensIdx=-1,camTok=0,photoURL=null,lastToast='',camOf
 const camNote=$('#camNote'),lensBtn=$('#lens');
 let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
 function toast(m,ms,en){const t=$('#toast');setBi(t,m,en);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
-function showLayer(k){camcv.hidden=k!=='cam';pho.hidden=k!=='photo';const sc=SCN[k];scn.hidden=!sc;if(sc)scn.style.background=sc}
+function showLayer(k){camcv.hidden=k!=='cam';pho.hidden=k!=='photo';const sd=SCD[k];scn.hidden=!sd;if(sd){curScene=k;paintScene(k)}}
 /* draw the camera picture to cover the whole screen, cropping the overflow (works whatever size the browser gives the video) */
 function drawCam(){if(camcv.hidden||vid.readyState<2)return;const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;const cw=camcv.width,ch=camcv.height,k=Math.max(cw/vw,ch/vh),dw=vw*k,dh=vh*k;
   cctx.setTransform(camMirror?-1:1,0,0,1,camMirror?cw:0,0);try{cctx.drawImage(vid,(cw-dw)/2,(ch-dh)/2,dw,dh)}catch(e){}}
@@ -535,13 +565,27 @@ $$('[data-lt]').forEach(b=>b.onclick=()=>{cfg.lighter=b.dataset.lt;save();markUI
 $$('[data-cig]').forEach(b=>b.onclick=()=>{if(cfg.cig===b.dataset.cig)return;cfg.cig=b.dataset.cig;save();markUI();reset()});
 $$('[data-bg]').forEach(b=>b.onclick=()=>{cfg.bg=b.dataset.bg;save();applyBg()});
 $('#again').onclick=()=>{ainit();reset()};
+snd.shutter=()=>{nz({type:'highpass',f:3200,g:.45,dur:.03});nz({f:1700,q:.8,g:.28,a:.002,dur:.09,at:.07})};
+let shotBlob=null,shotURL=null;const shotWrap=$('#shotWrap');
+function snapshot(){ainit();snd.shutter();vib(15);const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  const w=cv.width,h=cv.height,c=mk(w,h),g=c.getContext('2d');g.fillStyle='#060606';g.fillRect(0,0,w,h);
+  if(!camcv.hidden)g.drawImage(camcv,0,0,w,h);
+  else if(!pho.hidden&&pho.naturalWidth){const k=Math.max(w/pho.naturalWidth,h/pho.naturalHeight),dw=pho.naturalWidth*k,dh=pho.naturalHeight*k;g.drawImage(pho,(w-dw)/2,(h-dh)/2,dw,dh)}
+  else if(!scn.hidden)g.drawImage(scn,0,0,w,h);
+  g.drawImage(cv,0,0);
+  try{c.toBlob(b=>{if(!b){toast('캡처하지 못했어요',2600,"Couldn't capture the screen");return}shotBlob=b;if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);$('#shotImg').src=shotURL;shotWrap.hidden=false},'image/jpeg',.92)}catch(e){toast('캡처하지 못했어요',2600,"Couldn't capture the screen")}}
+async function saveShot(){if(!shotBlob)return;const name='damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg',file=new File([shotBlob],name,{type:'image/jpeg'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=shotURL;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('저장을 시작했어요',2200,'Saving started')}catch(e){toast('이미지를 길게 눌러 저장해 주세요',3000,'Press and hold the image to save it')}}
+$('#bShot').onclick=snapshot;$('#shotSave').onclick=saveShot;$('#shotClose').onclick=()=>{shotWrap.hidden=true};
+shotWrap.addEventListener('click',e=>{if(e.target===shotWrap)shotWrap.hidden=true});
 
 /* ---------- input ---------- */
 cv.addEventListener('pointerdown',e=>{if(pid!==null)return;ainit();if(capHit(e.clientX,e.clientY)){popCap();return}pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(err){}userDown=true;onPress();e.preventDefault()});
 const up=e=>{if(e.pointerId!==pid)return;pid=null;userDown=false;onRelease()};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();return}if(e.code!=='Space'||e.repeat||/INPUT|BUTTON|LABEL/.test(e.target.tagName)||pSet.classList.contains('on')||pBg.classList.contains('on'))return;e.preventDefault();ainit();userDown=true;onPress()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();shotWrap.hidden=true;return}if(e.code!=='Space'||e.repeat||/INPUT|BUTTON|LABEL/.test(e.target.tagName)||pSet.classList.contains('on')||pBg.classList.contains('on'))return;e.preventDefault();ainit();userDown=true;onPress()});
 addEventListener('keyup',e=>{if(e.code!=='Space'||!userDown||pid!==null)return;userDown=false;onRelease()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(userDown){userDown=false;pid=null;onRelease()}}else if(cfg.bg.startsWith('cam')&&(!stream||stream.getVideoTracks().every(t=>t.readyState==='ended')))applyBg()});
 addEventListener('resize',resize);
@@ -549,7 +593,7 @@ addEventListener('resize',resize);
 /* ---------- boot ---------- */
 resize();reset();markUI();showLayer('night');applyBg();
 let last=performance.now();
-function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{drawCam();update(dt);draw()}catch(err){console.error(err)}requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{drawCam();update(dt);draw()}catch(err){console.error(err);cv.width=cv.width}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>
