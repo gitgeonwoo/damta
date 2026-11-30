@@ -27,8 +27,8 @@
 html,body{height:100%;margin:0;background:#060606;color:var(--ink);overflow:hidden;overscroll-behavior:none;font:16px/1.4 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;overflow:hidden;background:#060606}
 .layer{position:absolute;inset:0;width:100%;height:100%;display:block}
-video.layer,img.layer{object-fit:cover}
-video.mirror{transform:scaleX(-1)}
+img.layer{object-fit:cover}
+#cam{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #cv{touch-action:none;cursor:pointer}
 button,label{font:inherit;color:inherit;touch-action:manipulation}
 
@@ -118,7 +118,8 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 </head>
 <body>
 <div id="app">
-  <video id="cam" class="layer" playsinline muted autoplay hidden></video>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="camcv" class="layer" hidden></canvas>
   <img id="photo" class="layer" alt="" hidden>
   <div id="scene" class="layer"></div>
   <canvas id="cv" class="layer" aria-label="세워 든 담배. 길게 눌러 피우기"></canvas>
@@ -171,6 +172,7 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const EN={'길게 누르면 불 붙여요':'Press and hold to light it','길게 눌러 예열하기':'Press and hold to heat up','예열 중…':'Heating up…','자동으로 피우는 중':'Smoking on auto','필터의 초록 점을 누르면 캡슐이 톡':'Tap the green dot to pop the capsule','꾹 눌러 빨아들이고, 떼면 후-':'Hold to inhale, let go to exhale','콜록… 너무 깊게 빨았어요':'Cough… that was too deep','사진을 열 수 없어요':"Couldn't open that photo",'전면 카메라':'Front camera','다른 렌즈':'Other lens','초광각 0.5× 렌즈 사용 중':'Using the ultra-wide 0.5× lens','0.5× 줌 사용 중':'Using 0.5× zoom','0.5×를 켜지 못해 1×로 보여줘요':"Couldn't switch to 0.5×, showing 1×",'이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요':'No 0.5× lens found, showing 1×','이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요. 렌즈 바꾸기를 눌러보세요':'No 0.5× lens found, showing 1×. Try Switch lens','기본 1× 렌즈 사용 중':'Using the main 1× lens'};
 function setBi(el,ko,en){el.textContent='';const a=document.createElement('span');a.className='ko';a.textContent=ko;el.appendChild(a);if(en===undefined)en=EN[ko]||'';if(en){const b=document.createElement('span');b.className='en';b.textContent=en;el.appendChild(b)}}
+const camcv=$('#camcv'),cctx=camcv.getContext('2d',{alpha:false});let camMirror=false;
 const cv=$('#cv'),ctx=cv.getContext('2d'),vid=$('#cam'),pho=$('#photo'),scn=$('#scene'),hintEl=$('#hint');
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const ease=t=>1-Math.pow(1-clamp(t,0,1),3),easeIn=t=>Math.pow(clamp(t,0,1),2);
@@ -241,7 +243,7 @@ function buildFilter(){const {F,d,ey}=G,c=mk(d*DPR,(F+ey*2+2)*DPR),g=c.getContex
   else{g.fillStyle='#f7f6f2';g.fillRect(0,0,w,h);for(let i=0;i<w*h/12;i++){g.fillStyle=`rgba(0,0,0,${.02+r()*.03})`;g.fillRect(r()*w,r()*h,DPR,DPR)}}
   filterTex=c}
 function geom(){const c=CIG[cfg.cig],L=Math.min(H*c.hk,W*.95,560),u=L/c.mm,d=c.dm*u;G={L,u,d,F:c.fm*u,T:L-c.fm*u,cx:W/2,cy:H*.6,ang:0,ey:d/2*.3};if(!isHeat())buildFilter()}
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);sc.width=Math.max(1,Math.round(W*SM));sc.height=Math.max(1,Math.round(H*SM));S=clamp(Math.min(W,H*.62)/390,.8,1.4);geom()}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;{const k=Math.min(DPR,1.5);camcv.width=Math.round(W*k);camcv.height=Math.round(H*k)}cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);sc.width=Math.max(1,Math.round(W*SM));sc.height=Math.max(1,Math.round(H*SM));S=clamp(Math.min(W,H*.62)/390,.8,1.4);geom()}
 const tipY=()=>G.L/2-G.F-G.T*(1-st.burn);
 const emH=()=>Math.max(1.8*G.u,G.d*.26);
 const topY=()=>tipY()-emH()-st.ash*G.T;
@@ -481,9 +483,10 @@ let stream=null,backCams=[],lensIdx=-1,camTok=0,photoURL=null,lastToast='',camOf
 const camNote=$('#camNote'),lensBtn=$('#lens');
 let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
 function toast(m,ms,en){const t=$('#toast');setBi(t,m,en);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
-function showLayer(k){vid.hidden=k!=='cam';pho.hidden=k!=='photo';const sc=SCN[k];scn.hidden=!sc;if(sc)scn.style.background=sc}
-function fitVideo(){const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;const k=Math.max(W/vw,H/vh),w=Math.ceil(vw*k),h=Math.ceil(vh*k);vid.style.cssText=`inset:auto;left:${((W-w)/2)|0}px;top:${((H-h)/2)|0}px;width:${w}px;height:${h}px;object-fit:fill`}
-vid.addEventListener('loadedmetadata',fitVideo);vid.addEventListener('resize',fitVideo);vid.addEventListener('playing',fitVideo);
+function showLayer(k){camcv.hidden=k!=='cam';pho.hidden=k!=='photo';const sc=SCN[k];scn.hidden=!sc;if(sc)scn.style.background=sc}
+/* draw the camera picture to cover the whole screen, cropping the overflow (works whatever size the browser gives the video) */
+function drawCam(){if(camcv.hidden||vid.readyState<2)return;const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;const cw=camcv.width,ch=camcv.height,k=Math.max(cw/vw,ch/vh),dw=vw*k,dh=vh*k;
+  cctx.setTransform(camMirror?-1:1,0,0,1,camMirror?cw:0,0);try{cctx.drawImage(vid,(cw-dw)/2,(ch-dh)/2,dw,dh)}catch(e){}}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 const gum=v=>navigator.mediaDevices.getUserMedia({video:v,audio:false});
 const isUW=d=>/ultra|초광각|울트라/i.test(d.label||'');
@@ -505,11 +508,11 @@ async function startCam(mode,devId){const tok=++camTok;stopCam();
         if(plain&&plain.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await gum({...base,deviceId:{exact:plain.deviceId}})}
         const t2=s.getVideoTracks()[0],caps=t2.getCapabilities?t2.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){try{await t2.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}note='기본 1× 렌즈 사용 중'}}
     if(tok!==camTok){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;vid.srcObject=s;vid.classList.toggle('mirror',mode==='camF');try{await vid.play()}catch(e){}
-    camOff=false;markUI();showLayer('cam');fitVideo();setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
+    stream=s;vid.srcObject=s;camMirror=mode==='camF';try{await vid.play()}catch(e){}
+    camOff=false;markUI();showLayer('cam');setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
   catch(e){if(tok===camTok)camFail(e)}}
 function loadPhoto(){if(photoURL)return photoURL;try{photoURL=localStorage.getItem('damta.photo')}catch(e){}return photoURL}
-function applyBg(){const b=cfg.bg;markUI();if(b.startsWith('cam')){if(!vid.srcObject&&vid.hidden&&!pho.hidden)showLayer('night');startCam(b);return}
+function applyBg(){const b=cfg.bg;markUI();if(b.startsWith('cam')){if(!vid.srcObject&&camcv.hidden&&!pho.hidden)showLayer('night');startCam(b);return}
   camTok++;stopCam();lensBtn.hidden=true;if(b==='photo'){const d=loadPhoto();if(d){pho.src=d;showLayer('photo');camNote.textContent='';return}cfg.bg='night';markUI()}showLayer(cfg.bg);camNote.textContent=''}
 lensBtn.onclick=()=>{if(!backCams.length)return;lensIdx=(lensIdx+1)%backCams.length;startCam('lens',backCams[lensIdx].deviceId)};
 $('#file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
@@ -541,12 +544,12 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();return}if(e.code!=='Space'||e.repeat||/INPUT|BUTTON|LABEL/.test(e.target.tagName)||pSet.classList.contains('on')||pBg.classList.contains('on'))return;e.preventDefault();ainit();userDown=true;onPress()});
 addEventListener('keyup',e=>{if(e.code!=='Space'||!userDown||pid!==null)return;userDown=false;onRelease()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(userDown){userDown=false;pid=null;onRelease()}}else if(cfg.bg.startsWith('cam')&&(!stream||stream.getVideoTracks().every(t=>t.readyState==='ended')))applyBg()});
-addEventListener('resize',()=>{resize();fitVideo()});
+addEventListener('resize',resize);
 
 /* ---------- boot ---------- */
 resize();reset();markUI();showLayer('night');applyBg();
 let last=performance.now();
-function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{update(dt);draw()}catch(err){console.error(err)}requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{drawCam();update(dt);draw()}catch(err){console.error(err)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>
