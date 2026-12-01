@@ -200,9 +200,18 @@ let W=1,H=1,DPR=1,S=1,now=0;
 let userDown=false,pid=null,autoDown=false,autoUp=0,autoNext=0;
 
 /* ---------- settings ---------- */
-const cfg={smoke:60,vol:70,auto:false,lighter:'flip',cig:'regular',bg:'cam05'};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('damta.v1')||'{}'))}catch(e){}
-if(cfg.bg==='dusk')cfg.bg='sea';
+const DEFAULT_CFG={smoke:60,vol:70,auto:false,lighter:'flip',cig:'regular',bg:'cam05'};
+function normalizeCfg(raw){
+  const c={...DEFAULT_CFG};if(!raw||typeof raw!=='object'||Array.isArray(raw))return c;
+  for(const k of ['smoke','vol'])if(typeof raw[k]==='number'&&Number.isFinite(raw[k]))c[k]=clamp(raw[k],0,100);
+  if(typeof raw.auto==='boolean')c.auto=raw.auto;
+  for(const [k,values] of Object.entries({lighter:['match','flip','disp'],cig:['regular','slim','heated'],bg:['cam05','cam1','camF','photo','night','sea','black']})){
+    const v=k==='bg'&&raw[k]==='dusk'?'sea':raw[k];if(values.includes(v))c[k]=v;
+  }
+  return c;
+}
+let cfg={...DEFAULT_CFG};
+try{cfg=normalizeCfg(JSON.parse(localStorage.getItem('damta.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('damta.v1',JSON.stringify(cfg))}catch(e){}};
 const isHeat=()=>cfg.cig==='heated';
 const smokeK=()=>.25+cfg.smoke/100*1.6;
@@ -210,11 +219,13 @@ const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* ---------- sound (all synthesized) ---------- */
 let AC=null,MG=null,NB=null,inhH=null,hissH=null;
-function ainit(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();MG=AC.createGain();MG.connect(AC.destination);const n=AC.sampleRate*2;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume();setVol();ambSync()}catch(e){}}
+function audioAction(action){try{if(AC){const p=AC[action]();if(p&&typeof p.catch==='function')p.catch(()=>{})}}catch(e){}}
+function disconnectOnEnd(source,...nodes){source.onended=()=>{for(const n of [source,...nodes])if(n)try{n.disconnect()}catch(e){}}}
+function ainit(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();MG=AC.createGain();MG.connect(AC.destination);const n=AC.sampleRate*2;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}if(AC.state!=='running'&&AC.state!=='closed')audioAction('resume');setVol();ambSync()}catch(e){}}
 function setVol(){if(MG)MG.gain.value=Math.pow(cfg.vol/100,1.4)*.9}
-function nz(o){if(!AC)return null;const t=AC.currentTime+(o.at||0),D=o.dur||.2,A=o.a||.004,G=o.g||.3;const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+D);f.Q.value=o.q||1;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(G,t+A);s.connect(f);f.connect(g);g.connect(MG);s.start(t,Math.random()*1.5);if(!o.hold){g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(D,A+.01));s.stop(t+Math.max(D,A+.01)+.05)}return{s,g}}
+function nz(o){if(!AC)return null;const t=AC.currentTime+(o.at||0),D=o.dur||.2,A=o.a||.004,G=o.g||.3;const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+D);f.Q.value=o.q||1;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(G,t+A);s.connect(f);f.connect(g);g.connect(MG);disconnectOnEnd(s,f,g);s.start(t,Math.random()*1.5);if(!o.hold){g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(D,A+.01));s.stop(t+Math.max(D,A+.01)+.05)}return{s,g}}
 function nzStop(h,r){if(!h||!AC)return;r=r||.15;const t=AC.currentTime;try{h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.linearRampToValueAtTime(0,t+r);h.s.stop(t+r+.05)}catch(e){}}
-function tn(o){if(!AC)return;const t=AC.currentTime+(o.at||0),D=o.dur||.2;const s=AC.createOscillator();s.type=o.type||'sine';s.frequency.setValueAtTime(o.f,t);if(o.f2)s.frequency.exponentialRampToValueAtTime(o.f2,t+D);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.g||.1,t+(o.a||.003));g.gain.exponentialRampToValueAtTime(.0001,t+D);s.connect(g);g.connect(MG);s.start(t);s.stop(t+D+.05)}
+function tn(o){if(!AC)return;const t=AC.currentTime+(o.at||0),D=o.dur||.2;const s=AC.createOscillator();s.type=o.type||'sine';s.frequency.setValueAtTime(o.f,t);if(o.f2)s.frequency.exponentialRampToValueAtTime(o.f2,t+D);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.g||.1,t+(o.a||.003));g.gain.exponentialRampToValueAtTime(.0001,t+D);s.connect(g);g.connect(MG);disconnectOnEnd(s,g);s.start(t);s.stop(t+D+.05)}
 const snd={
   strike(){nz({f:3200,f2:1300,q:.9,g:.5,dur:.16});nz({type:'lowpass',f:1400,f2:350,q:.7,g:.32,a:.02,dur:.6,at:.06})},
   out(){nz({type:'lowpass',f:700,f2:250,g:.16,a:.01,dur:.3})},
@@ -305,15 +316,15 @@ function swatch(k){const d=SCENES[k],w=300,h=180,q=.55,c=mk(w,h),g=c.getContext(
 /* ---------- ambient sound: waves or rain, with faint insects ---------- */
 let amb=null;
 function ambStart(kind){if(!AC||!NB)return;const t=AC.currentTime,out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.7,t+1.5);out.connect(MG);const A={kind,out,src:[],chirpAt:now+rnd(.8,2)};
-  const noise=(type,f,qv,gv)=>{const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=qv;const g=AC.createGain();g.gain.value=gv;s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*1.9);A.src.push(s);return{fl,g}};
+  const noise=(type,f,qv,gv)=>{const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=qv;const g=AC.createGain();g.gain.value=gv;s.connect(fl);fl.connect(g);g.connect(out);disconnectOnEnd(s,fl,g);s.start(t,Math.random()*1.9);A.src.push(s);return{fl,g}};
   if(kind==='sea'){A.lo=noise('lowpass',500,.5,.03);A.hi=noise('highpass',2600,.4,.004)}
   else{const hs=noise('bandpass',2600,.35,.05);noise('lowpass',380,.5,.028);A.hs=hs}
   amb=A}
 function ambStop(){if(!amb||!AC)return;const A=amb;amb=null;const t=AC.currentTime;try{A.out.gain.cancelScheduledValues(t);A.out.gain.setValueAtTime(A.out.gain.value,t);A.out.gain.linearRampToValueAtTime(0,t+.6);A.src.forEach(s=>s.stop(t+.7))}catch(e){}setTimeout(()=>{try{A.out.disconnect()}catch(e){}},1000)}
 function ambSync(){const k=!scn.hidden&&curScene&&SCENES[curScene]?SCENES[curScene].amb||null:null;if((amb?amb.kind:null)===k)return;ambStop();if(k&&AC)ambStart(k)}
 function oceanEnv(p){const brk=p>.86?(p-.86)/.14:p<.14?1-p/.14:0,rush=p<.42?1-p/.42:0,back=p>=.42&&p<.86?Math.sin((p-.42)/.44*Math.PI):0;return{g:.03+.11*brk*brk+.05*rush,f:380+950*brk+300*rush,h:.004+.018*rush+.024*back}}
-function chirp(out){const t=AC.currentTime+.01,trill=Math.random()<.3,n=trill?7+(Math.random()*6|0):3+(Math.random()*2|0),gap=trill?.026:.045,o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null,v=rnd(.005,.012);o.type='sine';o.frequency.value=trill?rnd(3300,3800):rnd(4000,4800);g.gain.value=0;o.connect(g);if(pn){pn.pan.value=rnd(-.8,.8);g.connect(pn);pn.connect(out)}else g.connect(out);for(let i=0;i<n;i++){const s=t+i*gap;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.006);g.gain.linearRampToValueAtTime(0,s+gap*.7)}o.start(t);o.stop(t+n*gap+.05)}
-function drip(out){const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=rnd(2200,6000);f.Q.value=3;g.gain.setValueAtTime(rnd(.006,.02),t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*1.5);s.stop(t+.05)}
+function chirp(out){const t=AC.currentTime+.01,trill=Math.random()<.3,n=trill?7+(Math.random()*6|0):3+(Math.random()*2|0),gap=trill?.026:.045,o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null,v=rnd(.005,.012);o.type='sine';o.frequency.value=trill?rnd(3300,3800):rnd(4000,4800);g.gain.value=0;o.connect(g);if(pn){pn.pan.value=rnd(-.8,.8);g.connect(pn);pn.connect(out)}else g.connect(out);disconnectOnEnd(o,g,pn);for(let i=0;i<n;i++){const s=t+i*gap;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.006);g.gain.linearRampToValueAtTime(0,s+gap*.7)}o.start(t);o.stop(t+n*gap+.05)}
+function drip(out){const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=rnd(2200,6000);f.Q.value=3;g.gain.setValueAtTime(rnd(.006,.02),t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);s.connect(f);f.connect(g);g.connect(out);disconnectOnEnd(s,f,g);s.start(t,Math.random()*1.5);s.stop(t+.05)}
 function ambTick(dt){if(!amb||!AC||AC.state!=='running')return;const t=AC.currentTime;
   if(amb.kind==='sea'){const e=oceanEnv(seaP());amb.lo.g.gain.setTargetAtTime(e.g,t,.15);amb.lo.fl.frequency.setTargetAtTime(e.f,t,.2);amb.hi.g.gain.setTargetAtTime(e.h,t,.15)}
   else if(Math.random()<dt*10)drip(amb.out);
@@ -344,7 +355,7 @@ function rr4(x,y,w,h,a){const[tl,tr,br,bl]=a;ctx.beginPath();ctx.moveTo(x+tl,y);
 /* ---------- state ---------- */
 const st={haze:0};let LT=null;
 const HEAT=2.4,MAXP=12;
-function reset(){Object.assign(st,{mode:'enter',enterT:0,exitT:0,finT:0,burn:0,ash:0,ashMax:rnd(.16,.26),glow:0,lit:false,done:false,lightP:0,inhaleT:0,holdT:0,exT:0,exDur:0,exAmt:0,exAcc:0,exDir:0,sideAcc:0,puffs:0,counted:true,capsule:false,popT:9,pull:0,cough:false,heatT:0,litAt:0,shake:0,pressed:userDown||autoDown});snd.inhOff();snd.hissOff();LT=null;$('#end').hidden=true;geom();autoNext=now+1.4}
+function reset(){autoDown=false;Object.assign(st,{mode:'enter',enterT:0,exitT:0,finT:0,burn:0,ash:0,ashMax:rnd(.16,.26),glow:0,lit:false,done:false,lightP:0,inhaleT:0,holdT:0,exT:0,exDur:0,exAmt:0,exAcc:0,exDir:0,sideAcc:0,puffs:0,counted:true,capsule:false,popT:9,pull:0,cough:false,heatT:0,litAt:0,shake:0,pressed:userDown||autoDown});snd.inhOff();snd.hissOff();LT=null;$('#end').hidden=true;geom();autoNext=now+1.4}
 
 /* ---------- particles ---------- */
 const PS=[];const addP=p=>{if(PS.length<720)PS.push(p)};
@@ -567,7 +578,7 @@ function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   if(st.haze>.003){ctx.fillStyle=`rgba(228,230,234,${st.haze.toFixed(3)})`;ctx.fillRect(0,0,W,H)}}
 
 /* ---------- background / camera ---------- */
-let stream=null,backCams=[],lensIdx=-1,camTok=0,photoURL=null,lastToast='',camOff=false;
+let stream=null,pendingCam=null,backCams=[],lensIdx=-1,camTok=0,photoURL=null,photoTok=0,lastToast='',camOff=false,pageActive=!document.hidden;
 const camNote=$('#camNote'),lensBtn=$('#lens');
 let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
 function toast(m,ms,en){const t=$('#toast');setBi(t,m,en);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2600)}
@@ -575,37 +586,98 @@ function showLayer(k){camcv.hidden=k!=='cam';pho.hidden=k!=='photo';const sd=SCE
 /* draw the camera picture to cover the whole screen, cropping the overflow (works whatever size the browser gives the video) */
 function drawCam(){if(camcv.hidden||vid.readyState<2)return;const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw||!vh)return;const cw=camcv.width,ch=camcv.height,k=Math.max(cw/vw,ch/vh),dw=vw*k,dh=vh*k;
   cctx.setTransform(camMirror?-1:1,0,0,1,camMirror?cw:0,0);try{cctx.drawImage(vid,(cw-dw)/2,(ch-dh)/2,dw,dh)}catch(e){}}
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
+function stopTracks(s){if(s)for(const t of s.getTracks())try{t.stop()}catch(e){}}
+function stopCam(){stopTracks(stream);if(pendingCam!==stream)stopTracks(pendingCam);stream=null;pendingCam=null;vid.srcObject=null}
 const gum=v=>navigator.mediaDevices.getUserMedia({video:v,audio:false});
 const isUW=d=>/ultra|초광각|울트라/i.test(d.label||'');
-function camFail(e){camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name,blk=n==='NotAllowedError'||n==='SecurityError';const m=inFrame&&(!navigator.mediaDevices||blk)?['Claude 화면 안에선 카메라가 막혀 있어요. dambaetime.pages.dev 로 열어주세요','Camera is blocked inside Claude. Open dambaetime.pages.dev']:blk?['카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요','Camera permission is off. Allow it in your browser settings']:n==='NotFoundError'?['카메라를 못 찾았어요','No camera found']:!navigator.mediaDevices?['이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)','Camera unavailable in this browser (needs https)']:['카메라를 열 수 없어요','Could not open the camera'];setBi(camNote,m[0]+' · 지금은 비 오는 골목 배경',m[1]+' · Showing Rainy alley');if(m[0]!==lastToast){lastToast=m[0];toast(m[0],3800,m[1])}}
-async function startCam(mode,devId){const tok=++camTok;stopCam();
+function camFail(e){camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name,blk=n==='NotAllowedError'||n==='SecurityError';const m=inFrame&&(!navigator.mediaDevices||blk)?['이 화면에서는 카메라가 제한돼요. 브라우저에서 직접 열어주세요','Camera is blocked in this view. Open in your browser']:blk?['카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요','Camera permission is off. Allow it in your browser settings']:n==='NotFoundError'?['카메라를 못 찾았어요','No camera found']:!navigator.mediaDevices?['이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)','Camera unavailable in this browser (needs https)']:['카메라를 열 수 없어요','Could not open the camera'];setBi(camNote,m[0]+' · 지금은 비 오는 골목 배경',m[1]+' · Showing Rainy alley');if(m[0]!==lastToast){lastToast=m[0];toast(m[0],3800,m[1])}}
+async function startCam(mode,devId){
+  const tok=++camTok;stopCam();lensBtn.hidden=true;
+  if(!pageActive||document.hidden)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail(null);return}
-  const base={width:{ideal:1920},height:{ideal:1080}};
-  try{let s,note='';
-    if(mode==='camF'){s=await gum({...base,facingMode:'user'});note='전면 카메라'}
-    else if(devId){s=await gum({...base,deviceId:{exact:devId}});const tr=s.getVideoTracks()[0];note=(tr&&tr.label)||'다른 렌즈'}
-    else{s=await gum({...base,facingMode:{ideal:'environment'}});
-      let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
-      backCams=devs.filter(d=>!/front|user|전면|facetime|selfie/i.test(d.label||''));
-      const tr=s.getVideoTracks()[0],cur=tr.getSettings?tr.getSettings().deviceId:'';
-      if(mode==='cam05'){const uw=backCams.find(isUW);
-        if(uw){if(uw.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await gum({...base,deviceId:{exact:uw.deviceId}})}note='초광각 0.5× 렌즈 사용 중'}
-        else{const caps=tr.getCapabilities?tr.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){const z=Math.max(caps.zoom.min,.5);try{await tr.applyConstraints({advanced:[{zoom:z}]});note='0.5× 줌 사용 중'}catch(e){note='0.5×를 켜지 못해 1×로 보여줘요'}}else note='이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요'+(backCams.length>1?'. 렌즈 바꾸기를 눌러보세요':'')}}
-      else{const plain=backCams.find(d=>/^(back camera|후면 카메라)$/i.test((d.label||'').trim()))||(isUW(tr)?backCams.find(d=>!isUW(d)&&!/tele|망원/i.test(d.label||'')):null);
-        if(plain&&plain.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await gum({...base,deviceId:{exact:plain.deviceId}})}
-        const t2=s.getVideoTracks()[0],caps=t2.getCapabilities?t2.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){try{await t2.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}note='기본 1× 렌즈 사용 중'}}
-    if(tok!==camTok){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;vid.srcObject=s;camMirror=mode==='camF';try{await vid.play()}catch(e){}
-    camOff=false;markUI();showLayer('cam');setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
-  catch(e){if(tok===camTok)camFail(e)}}
+  const current=()=>tok===camTok&&pageActive&&!document.hidden;
+  const base={width:{ideal:1920},height:{ideal:1080}},rear={...base,facingMode:{ideal:'environment'}};
+  const stale=new Error('stale camera request');
+  let s=null,note='';
+  const check=()=>{if(!current()){stopTracks(s);throw stale}};
+  const acquire=async v=>{
+    const acquired=await gum(v);
+    if(!current()){stopTracks(acquired);throw stale}
+    pendingCam=acquired;return acquired;
+  };
+  const selectRear=async id=>{
+    check();stopTracks(s);pendingCam=null;s=null;
+    try{s=await acquire({...base,deviceId:{exact:id}});return true}
+    catch(e){if(!current()||e===stale)throw stale;s=await acquire(rear);return false}
+  };
+  try{
+    if(mode==='camF'){s=await acquire({...base,facingMode:'user'});note='전면 카메라'}
+    else if(devId){
+      try{s=await acquire({...base,deviceId:{exact:devId}});note=s.getVideoTracks()[0]?.label||'다른 렌즈'}
+      catch(e){if(!current()||e===stale)throw stale;s=await acquire(rear);note='선택한 렌즈를 열지 못해 기본 후면 카메라를 사용해요'}
+    }else{
+      s=await acquire(rear);let devs=[];
+      try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+      check();backCams=devs.filter(d=>!/front|user|전면|facetime|selfie/i.test(d.label||''));
+      const tr=s.getVideoTracks()[0];if(!tr)throw Error('No video track');
+      const cur=tr.getSettings?tr.getSettings().deviceId:'';
+      if(mode==='cam05'){
+        const uw=backCams.find(isUW);
+        if(uw){
+          const ok=uw.deviceId===cur||await selectRear(uw.deviceId);
+          note=ok?'초광각 0.5× 렌즈 사용 중':'초광각 렌즈를 열지 못해 기본 후면 카메라를 사용해요';
+        }else{
+          const caps=tr.getCapabilities?tr.getCapabilities():{};
+          if(caps.zoom&&caps.zoom.min<1){
+            const z=Math.max(caps.zoom.min,.5);
+            try{await tr.applyConstraints({advanced:[{zoom:z}]});const actual=tr.getSettings?.().zoom;note=Number.isFinite(actual)?actual+'× 줌 사용 중':'초광각 줌 요청 완료'}catch(e){note='초광각 줌을 켜지 못해 기본 후면 카메라를 사용해요'}
+          }else note='이 기기에선 0.5× 렌즈를 못 찾아 기본 후면 카메라를 사용해요'+(backCams.length>1?'. 렌즈 바꾸기를 눌러보세요':'');
+        }
+      }else{
+        const plain=backCams.find(d=>/^(back camera|후면 카메라)$/i.test((d.label||'').trim()))||(isUW(tr)?backCams.find(d=>!isUW(d)&&!/tele|망원/i.test(d.label||'')):null);
+        const ok=!plain||plain.deviceId===cur||await selectRear(plain.deviceId);
+        check();const t2=s.getVideoTracks()[0];if(!t2)throw Error('No video track');
+        const caps=t2.getCapabilities?t2.getCapabilities():{};
+        if(caps.zoom&&caps.zoom.min<1)try{await t2.applyConstraints({advanced:[{zoom:1}]})}catch(e){}
+        note=ok?'기본 1× 렌즈 사용 중':'선택한 렌즈를 열지 못해 기본 후면 카메라를 사용해요';
+      }
+    }
+    check();const track=s.getVideoTracks()[0];if(!track||track.readyState==='ended')throw Error('No live video track');
+    stream=s;pendingCam=null;vid.srcObject=s;camMirror=mode==='camF';
+    await vid.play();check();
+    if(track.readyState==='ended')throw Error('Video track ended');
+    track.addEventListener('ended',()=>{if(stream===s&&current()){camTok++;stopCam();camFail(null)}},{once:true});
+    camOff=false;lastToast='';markUI();showLayer('cam');setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF');
+  }catch(e){stopTracks(s);if(current()){stopCam();camFail(e)}}
+}
 function loadPhoto(){if(photoURL)return photoURL;try{photoURL=localStorage.getItem('damta.photo')}catch(e){}return photoURL}
 function applyBg(){const b=cfg.bg;markUI();if(b.startsWith('cam')){if(!vid.srcObject&&camcv.hidden&&!pho.hidden)showLayer('night');startCam(b);return}
   camTok++;stopCam();lensBtn.hidden=true;if(b==='photo'){const d=loadPhoto();if(d){pho.src=d;showLayer('photo');camNote.textContent='';return}cfg.bg='night';markUI()}showLayer(cfg.bg);camNote.textContent=''}
 lensBtn.onclick=()=>{if(!backCams.length)return;lensIdx=(lensIdx+1)%backCams.length;startCam('lens',backCams[lensIdx].deviceId)};
-$('#file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);photoURL=c.toDataURL('image/jpeg',.86);URL.revokeObjectURL(url);try{localStorage.setItem('damta.photo',photoURL)}catch(err){}cfg.bg='photo';save();applyBg()};
-  im.onerror=()=>toast('사진을 열 수 없어요');im.src=url;e.target.value=''});
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  const tok=++photoTok;let url=null;
+  try{
+    url=URL.createObjectURL(f);const im=new Image();
+    const release=()=>{if(url){URL.revokeObjectURL(url);url=null}};
+    im.onload=()=>{
+      let c=null;
+      try{
+        if(tok!==photoTok)return;
+        if(!im.width||!im.height)throw Error('Empty image');
+        const k=Math.min(1,1600/Math.max(im.width,im.height));c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        const data=c.toDataURL('image/jpeg',.86);if(!data.startsWith('data:image/'))throw Error('Image encoding failed');
+        photoURL=data;try{localStorage.setItem('damta.photo',photoURL)}catch(err){}
+        cfg.bg='photo';save();applyBg();
+      }catch(err){if(tok===photoTok)toast('사진을 열 수 없어요')}
+      finally{release();if(c){c.width=0;c.height=0}}
+    };
+    im.onerror=()=>{release();if(tok===photoTok)toast('사진을 열 수 없어요')};
+    im.src=url;
+  }catch(err){if(url)URL.revokeObjectURL(url);if(tok===photoTok)toast('사진을 열 수 없어요')}
+});
 
 /* ---------- panels ---------- */
 const pSet=$('#pSet'),pBg=$('#pBg'),scrim=$('#scrim');
@@ -621,7 +693,7 @@ $('#vol').addEventListener('change',()=>{ainit();snd.click(1.6)});
 $$('[data-auto]').forEach(b=>b.onclick=()=>{cfg.auto=b.dataset.auto==='1';save();markUI();autoNext=now+1;if(!cfg.auto&&autoDown){autoDown=false;onRelease()}});
 $$('[data-lt]').forEach(b=>b.onclick=()=>{cfg.lighter=b.dataset.lt;save();markUI()});
 $$('[data-cig]').forEach(b=>b.onclick=()=>{if(cfg.cig===b.dataset.cig)return;cfg.cig=b.dataset.cig;save();markUI();reset()});
-$$('[data-bg]').forEach(b=>b.onclick=()=>{cfg.bg=b.dataset.bg;save();applyBg()});
+$$('[data-bg]').forEach(b=>b.onclick=()=>{photoTok++;cfg.bg=b.dataset.bg;save();applyBg()});
 $('#again').onclick=()=>{ainit();reset()};
 snd.shutter=()=>{nz({type:'highpass',f:3200,g:.45,dur:.03});nz({f:1700,q:.8,g:.28,a:.002,dur:.09,at:.07})};
 let shotBlob=null,shotURL=null;const shotWrap=$('#shotWrap');
@@ -632,8 +704,8 @@ function snapshot(){ainit();snd.shutter();vib(15);const f=$('#flash');f.classLis
   else if(!scn.hidden)g.drawImage(scn,0,0,w,h);
   g.drawImage(cv,0,0);
   try{c.toBlob(b=>{if(!b){toast('캡처하지 못했어요',2600,"Couldn't capture the screen");return}shotBlob=b;if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);$('#shotImg').src=shotURL;shotWrap.hidden=false},'image/jpeg',.92)}catch(e){toast('캡처하지 못했어요',2600,"Couldn't capture the screen")}}
-async function saveShot(){if(!shotBlob)return;const name='damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg',file=new File([shotBlob],name,{type:'image/jpeg'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+async function saveShot(){if(!shotBlob)return;const name='damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
+  try{if(typeof File==='function'&&navigator.canShare&&navigator.share){const file=new File([shotBlob],name,{type:'image/jpeg'});if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=shotURL;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('저장을 시작했어요',2200,'Saving started')}catch(e){toast('이미지를 길게 눌러 저장해 주세요',3000,'Press and hold the image to save it')}}
 $('#bShot').onclick=snapshot;$('#shotSave').onclick=saveShot;$('#shotClose').onclick=()=>{shotWrap.hidden=true};
 shotWrap.addEventListener('click',e=>{if(e.target===shotWrap)shotWrap.hidden=true});
@@ -645,15 +717,43 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.a
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.key==='Escape'){closePops();shotWrap.hidden=true;return}if(e.code!=='Space'||e.repeat||/INPUT|BUTTON|LABEL/.test(e.target.tagName)||pSet.classList.contains('on')||pBg.classList.contains('on'))return;e.preventDefault();ainit();userDown=true;onPress()});
 addEventListener('keyup',e=>{if(e.code!=='Space'||!userDown||pid!==null)return;userDown=false;onRelease()});
-document.addEventListener('visibilitychange',()=>{try{if(AC)document.hidden?AC.suspend():AC.resume()}catch(e){}if(document.hidden){if(userDown){userDown=false;pid=null;onRelease()}}else if(cfg.bg.startsWith('cam')&&(!stream||stream.getVideoTracks().every(t=>t.readyState==='ended')))applyBg()});
+let raf=0,frameRetry=0,frameErrors=0,last=performance.now(),resumeCamera=false;
+function pauseApp(){
+  if(!pageActive)return;
+  pageActive=false;resumeCamera=cfg.bg.startsWith('cam')&&!camOff;camTok++;stopCam();
+  if(raf)cancelAnimationFrame(raf);raf=0;clearTimeout(frameRetry);frameRetry=0;
+  if(userDown||autoDown){userDown=false;autoDown=false;pid=null;onRelease();autoNext=now+1}
+  audioAction('suspend');
+}
+function resumeApp(){
+  if(document.hidden||pageActive)return;
+  pageActive=true;last=performance.now();frameErrors=0;audioAction('resume');
+  if(resumeCamera&&cfg.bg.startsWith('cam'))applyBg();resumeCamera=false;
+  if(!raf)raf=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseApp():resumeApp());
+addEventListener('pagehide',pauseApp);addEventListener('pageshow',resumeApp);
+addEventListener('blur',()=>{if(userDown){userDown=false;pid=null;onRelease()}});
 addEventListener('resize',resize);
 
 /* ---------- boot ---------- */
 $$('.sw').forEach(b=>{b.querySelector('i').style.background=`center/cover no-repeat url(${swatch(b.dataset.bg)})`});
 resize();reset();markUI();showLayer('night');applyBg();
-let last=performance.now();
-function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{tickScene(dt);drawCam();update(dt);draw();ambTick(dt)}catch(err){console.error(err);cv.width=cv.width}requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+function frame(t){
+  raf=0;if(!pageActive||document.hidden)return;
+  const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
+  try{tickScene(dt);drawCam();update(dt);draw();ambTick(dt);frameErrors=0}
+  catch(err){
+    if(++frameErrors===1){console.error(err);cv.width=cv.width}
+    if(frameErrors>=3){
+      if(frameErrors===3)toast('화면을 복구하는 중이에요',2600,'Recovering the screen');
+      frameRetry=setTimeout(()=>{frameRetry=0;if(pageActive&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}},1000);
+      return;
+    }
+  }
+  raf=requestAnimationFrame(frame);
+}
+if(pageActive)raf=requestAnimationFrame(frame);
 }
 </script>
 </body>
