@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>담타</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WBCEDPWSNN"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-WBCEDPWSNN');</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE  one-screen toy app; quiet, a little cheeky
@@ -189,6 +191,7 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const track=(n,p)=>{try{if(typeof window.gtag==='function')window.gtag('event',n,p||{})}catch(e){}};
 const EN={'길게 누르면 불 붙여요':'Press and hold to light it','길게 눌러 예열하기':'Press and hold to heat up','예열 중…':'Heating up…','자동으로 피우는 중':'Smoking on auto','필터의 초록 점을 누르면 캡슐이 톡':'Tap the green dot to pop the capsule','꾹 눌러 빨아들이고, 떼면 후-':'Hold to inhale, let go to exhale','콜록… 너무 깊게 빨았어요':'Cough… that was too deep','사진을 열 수 없어요':"Couldn't open that photo",'전면 카메라':'Front camera','다른 렌즈':'Other lens','초광각 0.5× 렌즈 사용 중':'Using the ultra-wide 0.5× lens','0.5× 줌 사용 중':'Using 0.5× zoom','0.5×를 켜지 못해 1×로 보여줘요':"Couldn't switch to 0.5×, showing 1×",'이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요':'No 0.5× lens found, showing 1×','이 기기에선 0.5× 렌즈를 못 찾아 1×로 보여줘요. 렌즈 바꾸기를 눌러보세요':'No 0.5× lens found, showing 1×. Try Switch lens','기본 1× 렌즈 사용 중':'Using the main 1× lens'};
 function setBi(el,ko,en){el.textContent='';const a=document.createElement('span');a.className='ko';a.textContent=ko;el.appendChild(a);if(en===undefined)en=EN[ko]||'';if(en){const b=document.createElement('span');b.className='en';b.textContent=en;el.appendChild(b)}}
 const camcv=$('#camcv'),cctx=camcv.getContext('2d',{alpha:false});let camMirror=false;
@@ -366,13 +369,13 @@ function dropAsh(){const len=st.ash*G.T;if(len<3){st.ash=0;return}const c=toScre
 function onPress(){st.pressed=true;const m=st.mode;if(m==='unlit'){isHeat()?startHeat():startLight()}else if((m==='idle'||m==='exhale')&&!st.done)beginInhale(0);else if(m==='hold'&&!st.done){st.mode='inhale';snd.inhOn()}}
 function onRelease(){st.pressed=userDown||autoDown;if(!st.pressed&&st.mode==='inhale')endInhale()}
 function beginInhale(t0){st.mode='inhale';st.inhaleT=t0;st.counted=false;snd.inhOn()}
-function endInhale(){snd.inhOff();if(!st.counted&&st.inhaleT>=.35){st.puffs++;st.counted=true}st.exAmt=clamp(st.inhaleT/2.4,.14,1.25);st.exDir=rnd(-.16,.16);st.mode='hold';st.holdT=0}
+function endInhale(){snd.inhOff();if(!st.counted&&st.inhaleT>=.35){st.puffs++;st.counted=true;track('puff',{cigarette:cfg.cig,puff_no:st.puffs})}st.exAmt=clamp(st.inhaleT/2.4,.14,1.25);st.exDir=rnd(-.16,.16);st.mode='hold';st.holdT=0}
 function beginExhale(){st.mode='exhale';st.exT=0;st.exAcc=0;const a=st.exAmt;st.exDur=st.cough?1.3:.85+a*1.5;snd.exhale(a,st.exDur);st.haze=Math.min(.2,st.haze+a*.08*smokeK());if(!isHeat()&&st.ash>.09&&Math.random()<.35)dropAsh()}
-function cough(){snd.cough();vib([70,50,70,50,110]);st.shake=1;st.cough=true;endInhale();st.exAmt=Math.max(st.exAmt,1);st.holdT=.3;toast('콜록… 너무 깊게 빨았어요')}
+function cough(){track('cough',{cigarette:cfg.cig});snd.cough();vib([70,50,70,50,110]);st.shake=1;st.cough=true;endInhale();st.exAmt=Math.max(st.exAmt,1);st.holdT=.3;toast('콜록… 너무 깊게 빨았어요')}
 function burnStep(dt,inh){if(st.done)return;const c=CIG[cfg.cig],db=(inh?c.bi:c.bd)*dt;st.burn+=db;st.ash+=db;if(st.ash>st.ashMax)dropAsh();if(st.burn>=.965){st.burn=.965;st.done=true}}
 function finish(){st.mode='finished';st.finT=0;snd.inhOff();vib(30)}
-function showEnd(){const sec=Math.max(0,Math.round(now-(st.litAt||now))),m=Math.floor(sec/60),s=sec%60;setBi($('#endTxt'),`${st.puffs}모금 · ${m?m+'분 ':''}${s}초`,`${st.puffs} puff${st.puffs===1?'':'s'} · ${m?m+'m ':''}${s}s`);$('#end').hidden=false}
-function becomeLit(){st.lit=true;st.lightP=1;st.litAt=now;vib(12);if(st.pressed)beginInhale(.7);else{st.inhaleT=.6;st.counted=true;endInhale()}}
+function showEnd(){const sec=Math.max(0,Math.round(now-(st.litAt||now))),m=Math.floor(sec/60),s=sec%60;setBi($('#endTxt'),`${st.puffs}모금 · ${m?m+'분 ':''}${s}초`,`${st.puffs} puff${st.puffs===1?'':'s'} · ${m?m+'m ':''}${s}s`);$('#end').hidden=false;track('finish',{cigarette:cfg.cig,puffs:st.puffs,seconds:sec})}
+function becomeLit(){track('light',{cigarette:cfg.cig,lighter:cfg.lighter});st.lit=true;st.lightP=1;st.litAt=now;vib(12);if(st.pressed)beginInhale(.7);else{st.inhaleT=.6;st.counted=true;endInhale()}}
 function startHeat(){st.mode='heating';st.heatT=0;snd.heat();vib(60)}
 
 /* lighters: timeline (s), flame size (mm), body tilt. The anchor point is the flame base. */
@@ -403,7 +406,7 @@ function autoTick(){if(!cfg.auto||userDown)return;if(autoDown){if(now>=autoUp){a
 /* ---------- capsule ---------- */
 const capPos=()=>toScreen(0,G.L/2-G.F*.55);
 function capHit(x,y){if(cfg.cig!=='slim'||st.capsule||!['unlit','idle','exhale','hold'].includes(st.mode))return false;const p=capPos();return Math.hypot(x-p.x,y-p.y)<24*S}
-function popCap(){st.capsule=true;st.popT=0;snd.pop();vib(25);sparks(capPos(),9,'120,230,200')}
+function popCap(){track('capsule_pop');st.capsule=true;st.popT=0;snd.pop();vib(25);sparks(capPos(),9,'120,230,200')}
 
 /* ---------- update ---------- */
 let bodyLit=false,hintCur=null;
@@ -418,7 +421,7 @@ function update(dt){now+=dt;
   if(st.mode==='enter'){st.enterT+=dt/.6;if(st.enterT>=1){st.enterT=1;st.mode='unlit';if(userDown||autoDown)onPress()}}
   autoTick();cigXf();ltUpdate(dt);
   switch(st.mode){
-    case 'heating':st.heatT+=dt;if(st.heatT>=HEAT){st.lit=true;st.litAt=now;snd.ready();vib([40,70,40]);if(st.pressed)beginInhale(0);else st.mode='idle'}break;
+    case 'heating':st.heatT+=dt;if(st.heatT>=HEAT){track('light',{cigarette:'heated',lighter:'none'});st.lit=true;st.litAt=now;snd.ready();vib([40,70,40]);if(st.pressed)beginInhale(0);else st.mode='idle'}break;
     case 'inhale':st.inhaleT+=dt;if(!isHeat()){burnStep(dt,true);if(Math.random()<dt*13)snd.crackle();if(Math.random()<dt*3.5)sparks(toScreen(rnd(-.45,.45)*G.d,tipY()-emH()*.5),1)}if(st.done)endInhale();else if(st.inhaleT>4.4)cough();break;
     case 'hold':st.holdT+=dt;if(st.holdT>=.3)beginExhale();break;
     case 'exhale':st.exT+=dt;emitEx(dt);if(st.exT>=st.exDur){st.mode='idle';st.cough=false;if(isHeat()&&st.puffs>=MAXP)st.done=true}break;
@@ -578,7 +581,7 @@ function drawCam(){if(camcv.hidden||vid.readyState<2)return;const vw=vid.videoWi
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 const gum=v=>navigator.mediaDevices.getUserMedia({video:v,audio:false});
 const isUW=d=>/ultra|초광각|울트라/i.test(d.label||'');
-function camFail(e){camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name,blk=n==='NotAllowedError'||n==='SecurityError';const m=inFrame&&(!navigator.mediaDevices||blk)?['Claude 화면 안에선 카메라가 막혀 있어요. dambaetime.pages.dev 로 열어주세요','Camera is blocked inside Claude. Open dambaetime.pages.dev']:blk?['카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요','Camera permission is off. Allow it in your browser settings']:n==='NotFoundError'?['카메라를 못 찾았어요','No camera found']:!navigator.mediaDevices?['이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)','Camera unavailable in this browser (needs https)']:['카메라를 열 수 없어요','Could not open the camera'];setBi(camNote,m[0]+' · 지금은 비 오는 골목 배경',m[1]+' · Showing Rainy alley');if(m[0]!==lastToast){lastToast=m[0];toast(m[0],3800,m[1])}}
+function camFail(e){track('camera_fail',{reason:(e&&e.name)||'unsupported'});camOff=true;showLayer('night');markUI();lensBtn.hidden=true;const n=e&&e.name,blk=n==='NotAllowedError'||n==='SecurityError';const m=inFrame&&(!navigator.mediaDevices||blk)?['Claude 화면 안에선 카메라가 막혀 있어요. dambaetime.pages.dev 로 열어주세요','Camera is blocked inside Claude. Open dambaetime.pages.dev']:blk?['카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요','Camera permission is off. Allow it in your browser settings']:n==='NotFoundError'?['카메라를 못 찾았어요','No camera found']:!navigator.mediaDevices?['이 브라우저에선 카메라를 쓸 수 없어요 (https 주소 필요)','Camera unavailable in this browser (needs https)']:['카메라를 열 수 없어요','Could not open the camera'];setBi(camNote,m[0]+' · 지금은 비 오는 골목 배경',m[1]+' · Showing Rainy alley');if(m[0]!==lastToast){lastToast=m[0];toast(m[0],3800,m[1])}}
 async function startCam(mode,devId){const tok=++camTok;stopCam();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail(null);return}
   const base={width:{ideal:1920},height:{ideal:1080}};
@@ -597,14 +600,14 @@ async function startCam(mode,devId){const tok=++camTok;stopCam();
         const t2=s.getVideoTracks()[0],caps=t2.getCapabilities?t2.getCapabilities():{};if(caps.zoom&&caps.zoom.min<1){try{await t2.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}note='기본 1× 렌즈 사용 중'}}
     if(tok!==camTok){s.getTracks().forEach(t=>t.stop());return}
     stream=s;vid.srcObject=s;camMirror=mode==='camF';try{await vid.play()}catch(e){}
-    camOff=false;markUI();showLayer('cam');setBi(camNote,note);lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
+    camOff=false;markUI();showLayer('cam');setBi(camNote,note);track('camera_on',{mode});lensBtn.hidden=!(backCams.length>1&&mode!=='camF')}
   catch(e){if(tok===camTok)camFail(e)}}
 function loadPhoto(){if(photoURL)return photoURL;try{photoURL=localStorage.getItem('damta.photo')}catch(e){}return photoURL}
 function applyBg(){const b=cfg.bg;markUI();if(b.startsWith('cam')){if(!vid.srcObject&&camcv.hidden&&!pho.hidden)showLayer('night');startCam(b);return}
   camTok++;stopCam();lensBtn.hidden=true;if(b==='photo'){const d=loadPhoto();if(d){pho.src=d;showLayer('photo');camNote.textContent='';return}cfg.bg='night';markUI()}showLayer(cfg.bg);camNote.textContent=''}
 lensBtn.onclick=()=>{if(!backCams.length)return;lensIdx=(lensIdx+1)%backCams.length;startCam('lens',backCams[lensIdx].deviceId)};
 $('#file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);photoURL=c.toDataURL('image/jpeg',.86);URL.revokeObjectURL(url);try{localStorage.setItem('damta.photo',photoURL)}catch(err){}cfg.bg='photo';save();applyBg()};
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);photoURL=c.toDataURL('image/jpeg',.86);URL.revokeObjectURL(url);try{localStorage.setItem('damta.photo',photoURL)}catch(err){}cfg.bg='photo';track('select_background',{background:'photo'});save();applyBg()};
   im.onerror=()=>toast('사진을 열 수 없어요');im.src=url;e.target.value=''});
 
 /* ---------- panels ---------- */
@@ -618,21 +621,21 @@ function rng(id,lab){const el=$('#'+id),out=$('#'+id+'V'),upd=()=>{el.style.setP
 rng('smoke',v=>v<20?['적게','Light']:v<45?['보통','Normal']:v<75?['많이','Heavy']:['자욱하게','Dense']);
 rng('vol',v=>v===0?['음소거','Muted']:[v+'%','']);
 $('#vol').addEventListener('change',()=>{ainit();snd.click(1.6)});
-$$('[data-auto]').forEach(b=>b.onclick=()=>{cfg.auto=b.dataset.auto==='1';save();markUI();autoNext=now+1;if(!cfg.auto&&autoDown){autoDown=false;onRelease()}});
-$$('[data-lt]').forEach(b=>b.onclick=()=>{cfg.lighter=b.dataset.lt;save();markUI()});
-$$('[data-cig]').forEach(b=>b.onclick=()=>{if(cfg.cig===b.dataset.cig)return;cfg.cig=b.dataset.cig;save();markUI();reset()});
-$$('[data-bg]').forEach(b=>b.onclick=()=>{cfg.bg=b.dataset.bg;save();applyBg()});
-$('#again').onclick=()=>{ainit();reset()};
+$$('[data-auto]').forEach(b=>b.onclick=()=>{cfg.auto=b.dataset.auto==='1';track('auto_mode',{on:cfg.auto});save();markUI();autoNext=now+1;if(!cfg.auto&&autoDown){autoDown=false;onRelease()}});
+$$('[data-lt]').forEach(b=>b.onclick=()=>{cfg.lighter=b.dataset.lt;track('select_lighter',{lighter:cfg.lighter});save();markUI()});
+$$('[data-cig]').forEach(b=>b.onclick=()=>{if(cfg.cig===b.dataset.cig)return;cfg.cig=b.dataset.cig;track('select_cigarette',{cigarette:cfg.cig});save();markUI();reset()});
+$$('[data-bg]').forEach(b=>b.onclick=()=>{cfg.bg=b.dataset.bg;track('select_background',{background:cfg.bg});save();applyBg()});
+$('#again').onclick=()=>{track('one_more',{cigarette:cfg.cig});ainit();reset()};
 snd.shutter=()=>{nz({type:'highpass',f:3200,g:.45,dur:.03});nz({f:1700,q:.8,g:.28,a:.002,dur:.09,at:.07})};
 let shotBlob=null,shotURL=null;const shotWrap=$('#shotWrap');
-function snapshot(){ainit();snd.shutter();vib(15);const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+function snapshot(){track('capture',{background:cfg.bg});ainit();snd.shutter();vib(15);const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   const w=cv.width,h=cv.height,c=mk(w,h),g=c.getContext('2d');g.fillStyle='#060606';g.fillRect(0,0,w,h);
   if(!camcv.hidden)g.drawImage(camcv,0,0,w,h);
   else if(!pho.hidden&&pho.naturalWidth){const k=Math.max(w/pho.naturalWidth,h/pho.naturalHeight),dw=pho.naturalWidth*k,dh=pho.naturalHeight*k;g.drawImage(pho,(w-dw)/2,(h-dh)/2,dw,dh)}
   else if(!scn.hidden)g.drawImage(scn,0,0,w,h);
   g.drawImage(cv,0,0);
   try{c.toBlob(b=>{if(!b){toast('캡처하지 못했어요',2600,"Couldn't capture the screen");return}shotBlob=b;if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);$('#shotImg').src=shotURL;shotWrap.hidden=false},'image/jpeg',.92)}catch(e){toast('캡처하지 못했어요',2600,"Couldn't capture the screen")}}
-async function saveShot(){if(!shotBlob)return;const name='damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg',file=new File([shotBlob],name,{type:'image/jpeg'});
+async function saveShot(){if(!shotBlob)return;track('save_capture');const name='damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg',file=new File([shotBlob],name,{type:'image/jpeg'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=shotURL;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('저장을 시작했어요',2200,'Saving started')}catch(e){toast('이미지를 길게 눌러 저장해 주세요',3000,'Press and hold the image to save it')}}
 $('#bShot').onclick=snapshot;$('#shotSave').onclick=saveShot;$('#shotClose').onclick=()=>{shotWrap.hidden=true};
