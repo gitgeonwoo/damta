@@ -683,7 +683,6 @@ function snapshot(){track('capture',{background:cfg.bg});ainit();snd.shutter();v
   else if(!pho.hidden&&pho.naturalWidth){const k=Math.max(w/pho.naturalWidth,h/pho.naturalHeight),dw=pho.naturalWidth*k,dh=pho.naturalHeight*k;g.drawImage(pho,(w-dw)/2,(h-dh)/2,dw,dh)}
   else if(!scn.hidden)g.drawImage(scn,0,0,w,h);
   g.drawImage(cv,0,0);
-  {const fs=Math.round(h*.017);g.font=`600 ${fs}px -apple-system,"Apple SD Gothic Neo",Pretendard,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=fs*.6;g.fillStyle='rgba(255,255,255,.78)';g.fillText('Smoking · dambaetime.pages.dev',w/2,h-h*.045);g.shadowBlur=0}
   try{c.toBlob(b=>{if(!b){toast('캡처하지 못했어요',2600,"Couldn't capture the screen");return}shotBlob=b;if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);$('#shotImg').src=shotURL;shotWrap.hidden=false},'image/jpeg',.92)}catch(e){toast('캡처하지 못했어요',2600,"Couldn't capture the screen")}}
 const UA=navigator.userAgent||'',isIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function shotName(){return 'damta-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg'}
