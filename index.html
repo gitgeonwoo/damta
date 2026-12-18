@@ -151,8 +151,18 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
 #iabCard h3 .en{font-size:12px}
 #iabCard .note{margin:0 4px}
 #iabCard .en{white-space:normal}
+#iabArrow{position:absolute;top:calc(var(--st) + 6px);right:calc(var(--sr) + 10px);display:flex;align-items:flex-start;gap:6px;pointer-events:none;animation:nudge 1.3s ease-in-out infinite}
+#iabArrow svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+#iabBubble{margin-top:34px;padding:9px 16px;border-radius:22px;font-size:16px;white-space:nowrap}
+#iabBubble .ko{font-weight:700}
+@keyframes nudge{0%,100%{transform:translate(0,0)}50%{transform:translate(5px,-5px)}}
+.steps{list-style:none;margin:2px 0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.07);font-size:16px}
+.steps i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);color:#0b0b0d;font-style:normal;font-weight:700;font-size:15px}
+.steps b{font-weight:800}
+.shotBtns a{display:inline-flex;height:56px;border-radius:28px;font-size:15px;justify-content:center;text-decoration:none}
 .linkbtn{align-self:center;height:44px;padding:0 14px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-@media (prefers-reduced-motion:reduce){#ring i,#coachPill{animation:none}#ring i:nth-child(2){display:none}#ring i{opacity:.8}}
+@media (prefers-reduced-motion:reduce){#ring i,#coachPill,#iabArrow{animation:none}#ring i:nth-child(2){display:none}#ring i{opacity:.8}}
 @media (prefers-reduced-motion:reduce){.pop,#toast,.seg i,button.glass,label.glass{transition:none}}
 </style>
 </head>
@@ -174,12 +184,15 @@ input[type=range]::-moz-range-thumb{width:36px;height:24px;border:0;border-radiu
   <div id="toast" class="glass bi" role="status"></div>
   <div id="scrim"></div>
   <div id="flash"></div>
-  <div id="iab" hidden><div id="iabCard" class="glass">
-    <h3 class="bi l"><span class="ko">앱 안 브라우저에선 카메라가 막혀요</span><span class="en">In-app browsers block the camera</span></h3>
-    <p class="note bi l"><span class="ko">브라우저로 열면 내 카메라 화면 위에서 피울 수 있어요. 안 열리면 오른쪽 위 ··· 메뉴에서 '브라우저에서 열기'를 눌러주세요.</span><span class="en">Open it in your browser to smoke over your own camera view. If nothing happens, tap ··· at the top right and choose Open in browser.</span></p>
-    <div class="shotBtns"><button id="iabStay" class="glass bi"><span class="ko">여기서 할게</span><span class="en">Stay here</span></button><button id="iabOpen" class="glass solid bi"><span class="ko"></span><span class="en"></span></button></div>
-    <button id="iabCopy" class="linkbtn">링크 복사 · Copy link</button>
-  </div></div>
+  <div id="iab" hidden>
+    <div id="iabArrow"><div id="iabBubble" class="glass bi r"><span class="ko">··· 누르고 '브라우저에서 열기'</span><span class="en">Tap ··· then Open in browser</span></div><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38L38 10M18 10h20v20"/></svg></div>
+    <div id="iabCard" class="glass">
+      <h3 class="bi l"><span class="ko">브라우저로 열어야 카메라가 켜져요</span><span class="en">Open it in your browser to use the camera</span></h3>
+      <ol class="steps"><li><i>1</i><span class="bi l"><span class="ko">오른쪽 위 <b>···</b> 누르기</span><span class="en">Tap ··· at the top right</span></span></li><li><i>2</i><span class="bi l"><span class="ko"><b>브라우저에서 열기</b> 누르기</span><span class="en">Choose Open in browser</span></span></li></ol>
+      <div class="shotBtns"><button id="iabStay" class="glass bi"><span class="ko">여기서 할게</span><span class="en">Stay here</span></button><a id="iabOpen" class="glass solid bi" href="#"><span class="ko"></span><span class="en"></span></a></div>
+      <button id="iabCopy" class="linkbtn">링크 복사 · Copy link</button>
+    </div>
+  </div>
   <div id="shotWrap" hidden><div id="shot" class="glass"><img id="shotImg" alt="캡처한 화면 Captured screen"><p class="bi" id="shotTip"></p><div class="shotBtns"><button id="shotClose" class="glass bi"><span class="ko">닫기</span><span class="en">Close</span></button><button id="shotSave" class="glass solid bi"><span class="ko">스토리에 공유</span><span class="en">Share to Story</span></button></div></div></div>
 
   <section class="pop glass" id="pSet" aria-label="설정 Settings"><div class="in">
@@ -698,16 +711,15 @@ addEventListener('resize',resize);
 $$('.sw').forEach(b=>{b.querySelector('i').style.background=`center/cover no-repeat url(${swatch(b.dataset.bg)})`});
 const IA=/KAKAOTALK/i.test(UA)?'kakao':/Barcelona|Threads/i.test(UA)?'threads':/Instagram/i.test(UA)?'instagram':/FBAN|FBAV|FB_IAB|FBIOS/i.test(UA)?'facebook':/NAVER\(|\bNAVER\b/.test(UA)?'naver':/\bLine\//i.test(UA)?'line':/everytimeApp|DaumApps/i.test(UA)?'other':(/Android/i.test(UA)&&/; wv\)/.test(UA))?'webview':null;
 const iab=$('#iab');
-function openExternal(){const url=location.href.replace(/#.*$/,'');track('open_external',{app:IA,os:isIOS?'ios':'android'});
-  if(IA==='kakao'){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url);return}
-  if(isIOS){location.href='x-safari-'+url;return}
-  location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end'}
-$('#iabOpen').onclick=openExternal;
+const pageURL=location.href.replace(/#.*$/,''),bare=pageURL.replace(/^https?:\/\//,'');
+const extURL=IA==='kakao'?'kakaotalk://web/openExternal?url='+encodeURIComponent(pageURL):isIOS?'googlechromes://'+bare:'intent://'+bare+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(pageURL)+';end';
+$('#iabOpen').href=extURL;
+$('#iabOpen').addEventListener('click',()=>{track('open_external',{app:IA,os:isIOS?'ios':'android'});setTimeout(()=>{if(!document.hidden){track('open_external_failed',{app:IA,os:isIOS?'ios':'android'});toast(isIOS?'Chrome이 없으면 오른쪽 위 ··· 메뉴로 열어주세요':'안 열리면 오른쪽 위 ··· 메뉴로 열어주세요',4000,isIOS?'No Chrome? Use the ··· menu at the top right':'If nothing opens, use the ··· menu at the top right')}},1500)});
 $('#iabStay').onclick=()=>{track('inapp_stay',{app:IA});iab.hidden=true;try{sessionStorage.setItem('damta.iab','1')}catch(e){}applyBg()};
 $('#iabCopy').onclick=async()=>{const url=location.href.replace(/#.*$/,'');try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요. 사파리나 크롬에 붙여넣어 주세요',3000,'Link copied. Paste it into Safari or Chrome')}catch(e){toast(url,5000,'Copy this address into your browser')}};
 let iabSeen=false;try{iabSeen=sessionStorage.getItem('damta.iab')==='1'}catch(e){}
 resize();reset();markUI();showLayer('night');
-if(IA&&!iabSeen){setBi($('#iabOpen'),isIOS?'Safari로 열기':'Chrome으로 열기',isIOS?'Open in Safari':'Open in Chrome');iab.hidden=false;track('inapp_detected',{app:IA,os:isIOS?'ios':'android'})}else applyBg();
+if(IA&&!iabSeen){if(IA==='kakao'){setBi($('#iabOpen'),'브라우저로 열기','Open in browser');$('#iabArrow').hidden=true;$('.steps').hidden=true}else setBi($('#iabOpen'),'Chrome으로 열기','Open in Chrome');iab.hidden=false;track('inapp_detected',{app:IA,os:isIOS?'ios':'android'})}else applyBg();
 let last=performance.now();
 function frame(t){const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;try{tickScene(dt);drawCam();update(dt);draw();ambTick(dt)}catch(err){console.error(err);cv.width=cv.width}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
